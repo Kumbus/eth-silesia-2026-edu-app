@@ -462,7 +462,7 @@ GET /api/exchange/history
 ```
 GET /api/exchange/history/all
 ```
-Returns the global trade history across all users, sorted by date descending.
+Returns the global trade history across all actors (users + agents), sorted by date descending.
 
 - Auth: `Bearer <access_token>`
 - Query params: `page=1`, `page_size=50` (max `200`)
