@@ -7,6 +7,7 @@ A crypto and DeFi education app. Three services, one command:
 | `db` | PostgreSQL 17 | 5432 |
 | `backend` | Python 3.14 / FastAPI | 8000 |
 | `frontend` | Next.js 16 | 3000 |
+| `pgadmin` | pgAdmin 4 | 5050 |
 
 ---
 
@@ -47,7 +48,9 @@ docker compose up --build
    - FastAPI listens on port 8000
    - API docs available at `http://localhost:8000/docs`
 
-4. **`frontend` starts** — Next.js dev server with hot reload on port 3000
+4. **`frontend` starts** — waits for `backend` (`depends_on: backend`) and then starts the Next.js dev server with hot reload on port 3000
+
+5. **`pgadmin` starts** — pgAdmin 4 UI available at `http://localhost:5050`
 
 ---
 
@@ -89,9 +92,13 @@ cp .env.example .env
 
 | Variable | Required | Description |
 |---|---|---|
+| `POSTGRES_DB` | ✅ | Database name |
+| `POSTGRES_USER` | ✅ | Database user |
 | `POSTGRES_PASSWORD` | ✅ | Database password |
 | `SECRET_KEY` | ✅ | JWT signing key — use a long random string in production |
 | `ALLOWED_ORIGINS` | ✅ | Comma-separated or JSON array of allowed CORS origins |
+| `DEBUG` | — | Enable debug mode (default: `false`) |
+| `ENVIRONMENT` | — | Runtime environment name (default: `development`) |
 | `LLM_BASE_URL` | — | OpenAI-compatible LLM endpoint. For Docker on Windows/macOS, `http://host.docker.internal:1234/v1` reaches LM Studio running on the host |
 | `LLM_API_KEY` | — | Bearer token sent to the LLM API. For LM Studio the default `lm-studio` is enough |
 | `LLM_EVENT_MODEL` | — | Model used to generate events. If empty, backend picks the first loaded model returned by `/v1/models` |
@@ -103,7 +110,9 @@ cp .env.example .env
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | — | Access token TTL (default: `15`) |
 | `REFRESH_TOKEN_EXPIRE_DAYS` | — | Refresh token TTL (default: `7`) |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | — | Google OAuth — leave empty to disable |
+| `GOOGLE_REDIRECT_URI` | — | Google OAuth redirect URI |
 | `FACEBOOK_CLIENT_ID` / `FACEBOOK_CLIENT_SECRET` | — | Facebook OAuth — leave empty to disable |
+| `FACEBOOK_REDIRECT_URI` | — | Facebook OAuth redirect URI |
 | `RATE_LIMIT_DEFAULT` | — | Global rate limit (default: `100/minute`) |
 | `RATE_LIMIT_AUTH` | — | Auth endpoints rate limit (default: `10/minute`) |
 | `PGADMIN_EMAIL` / `PGADMIN_PASSWORD` | — | pgAdmin login at `http://localhost:5050` |
