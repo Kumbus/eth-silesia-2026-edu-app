@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     DATABASE_URL: str = ""
     POSTGRES_DB: str = "hackathon_db"
     POSTGRES_USER: str = "postgres"
-    POSTGRES_PASSWORD: str = "postgres"
+    POSTGRES_PASSWORD: str
     POSTGRES_HOST: str = "db"
     POSTGRES_PORT: int = 5432
 
@@ -70,7 +70,7 @@ class Settings(BaseSettings):
 
     # LM Studio
     LLM_BASE_URL: str = "http://127.0.0.1:1234/v1"
-    LLM_API_KEY: str = "lm-studio"
+    LLM_API_KEY: str
     LLM_EVENT_MODEL: str = ""
     LLM_AGENT_MODEL: str = ""
     LLM_TIMEOUT_SECONDS: float = 180.0
