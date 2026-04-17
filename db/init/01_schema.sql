@@ -193,7 +193,18 @@ CREATE TABLE events (
     content    text         NOT NULL,
     event_type varchar(50)  NOT NULL,
     severity   float        NOT NULL DEFAULT 5.0,
-    status     varchar(50)  NOT NULL DEFAULT 'active'
+    status     varchar(50)  NOT NULL DEFAULT 'active',
+    is_follow_up    boolean NOT NULL DEFAULT false,
+    anchor_event_id uuid
+        CONSTRAINT fk_events_anchor_event_id REFERENCES events(id) ON DELETE SET NULL,
+    follow_up_streak integer NOT NULL DEFAULT 0,
+    CONSTRAINT chk_events_follow_up_streak_range CHECK (
+        follow_up_streak >= 0 AND follow_up_streak <= 2
+    ),
+    CONSTRAINT chk_events_follow_up_streak_consistency CHECK (
+        (is_follow_up AND follow_up_streak >= 1)
+        OR (NOT is_follow_up AND follow_up_streak = 0)
+    )
 );
 
 -- ── agents ───────────────────────────────────────────────────
