@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import Cookies from 'js-cookie';
 
 interface UserState {
 	// --- DANE UŻYTKOWNIKA ---
@@ -23,15 +24,21 @@ interface UserState {
 export const useUserStore = create<UserState>()(
 	persist(
 		(set) => ({
-			isLoggedIn: true,
+			isLoggedIn: false,
 			username: null,
 			balance: 0.15,
 			xp: 0,
 			level: 1,
 
-			login: (username) => set({ isLoggedIn: true, username }),
+			login: (username) => {
+				Cookies.set('auth_token', 'zalogowany', { expires: 7 });
+				set({ isLoggedIn: true, username });
+			},
 
-			logout: () => set({ isLoggedIn: false, username: null }),
+			logout: () => {
+				Cookies.remove('auth_token');
+				set({ isLoggedIn: false, username: null });
+			},
 
 			addXp: (amount) =>
 				set((state) => {
