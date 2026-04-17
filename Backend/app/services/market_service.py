@@ -317,6 +317,24 @@ class MarketService:
             for ex in exchanges
         ]
 
+    async def get_all_exchange_history(self, page: int, page_size: int) -> list[ExchangeOut]:
+        offset = (page - 1) * page_size
+        exchanges = await self._exchange_repo.get_all(offset=offset, limit=page_size)
+        return [
+            ExchangeOut(
+                id=ex.id,
+                actor_id=ex.actor_id,
+                from_coin=CoinRef(id=ex.from_coin.id, symbol=ex.from_coin.symbol, name=ex.from_coin.name),
+                to_coin=CoinRef(id=ex.to_coin.id, symbol=ex.to_coin.symbol, name=ex.to_coin.name),
+                from_amount=ex.from_amount,
+                to_amount=ex.to_amount,
+                slippage=ex.slippage,
+                fee_amount=ex.fee_amount,
+                created_at=ex.created_at,
+            )
+            for ex in exchanges
+        ]
+
     async def transfer(
         self, sender: User, request: TransferRequest
     ) -> TransferOut:

@@ -41,6 +41,16 @@ async def exchange_history(
     return await service.get_exchange_history(current_user, page, page_size)
 
 
+@router.get("/exchange/history/all", response_model=list[ExchangeOut], summary="Get global trade history (all users)")
+async def all_exchange_history(
+    current_user: CurrentUserDep,
+    service: MarketServiceDep,
+    page: int = Query(1, ge=1),
+    page_size: int = Query(50, ge=1, le=200),
+) -> list[ExchangeOut]:
+    return await service.get_all_exchange_history(page, page_size)
+
+
 @router.post("/transfer", response_model=TransferOut, status_code=200, summary="Transfer tokens to another wallet address")
 async def transfer(
     body: TransferRequest,
