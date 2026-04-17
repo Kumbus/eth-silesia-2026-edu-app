@@ -357,7 +357,7 @@ GET /api/scenarios/{slug}/task
 ```
 POST /api/scenarios/{slug}/task/complete
 ```
-Marks `task_passed = true`. May grant XP and badges.
+Marks `task_passed = true`. Grants XP, badges, and a token reward (0.01 ETH credited to the user's wallet).
 
 - Auth: `Bearer <access_token>`
 - Returns `200`:
@@ -455,6 +455,32 @@ GET /api/exchange/history
 - Auth: `Bearer <access_token>`
 - Query params: `page=1`, `page_size=20`
 - Returns `200`: paginated array of exchange objects
+
+---
+
+### Transfer Tokens
+```
+POST /api/transfer
+```
+Transfers tokens from the authenticated user's wallet to another user by wallet address.
+
+- Auth: `Bearer <access_token>`
+- Body:
+```json
+{
+  "to_wallet_address": "0xABC...",
+  "coin_id": "uuid",
+  "amount": "1.0"
+}
+```
+- Returns `200`:
+```json
+{
+  "coin": { "id": "uuid", "symbol": "ETH", "name": "Ethereum" },
+  "amount": "1.000000",
+  "to_wallet_address": "0xABC..."
+}
+```
 
 ---
 
