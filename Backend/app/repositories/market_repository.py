@@ -170,6 +170,19 @@ class ExchangeRepository(BaseRepository[Exchange]):
     async def create_exchange(self, exchange: Exchange) -> Exchange:
         return await self.create(exchange)
 
+    async def get_all(self, offset: int = 0, limit: int = 50) -> list[Exchange]:
+        result = await self.db.execute(
+            select(Exchange)
+            .options(
+                selectinload(Exchange.from_coin),
+                selectinload(Exchange.to_coin),
+            )
+            .order_by(Exchange.created_at.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+        return list(result.scalars().all())
+
     async def get_recent_for_actor(
         self, actor_id: uuid.UUID, limit: int = 5
     ) -> list[Exchange]:

@@ -53,6 +53,7 @@ class SwapRequest(BaseModel):
 
 class ExchangeOut(BaseModel):
     id: uuid.UUID
+    actor_id: uuid.UUID | None = None
     from_coin: CoinRef
     to_coin: CoinRef
     from_amount: Decimal

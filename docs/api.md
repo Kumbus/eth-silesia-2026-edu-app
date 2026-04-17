@@ -448,13 +448,42 @@ Executes an AMM swap (`x * y = k`) against the matching liquidity pool. Updates 
 
 ---
 
-### Exchange History
+### Exchange History (My Trades)
 ```
 GET /api/exchange/history
 ```
 - Auth: `Bearer <access_token>`
 - Query params: `page=1`, `page_size=20`
-- Returns `200`: paginated array of exchange objects
+- Returns `200`: paginated array of exchange objects (current user only)
+
+---
+
+### Exchange History (All Trades)
+```
+GET /api/exchange/history/all
+```
+Returns the global trade history across all users, sorted by date descending.
+
+- Auth: `Bearer <access_token>`
+- Query params: `page=1`, `page_size=50` (max `200`)
+- Returns `200`:
+```json
+[
+  {
+    "id": "uuid",
+    "actor_id": "uuid",
+    "from_coin": { "id": "uuid", "symbol": "ETH", "name": "Ethereum" },
+    "to_coin": { "id": "uuid", "symbol": "USDC", "name": "USD Coin" },
+    "from_amount": "1.500000",
+    "to_amount": "2729.670000",
+    "slippage": "0.00000100",
+    "fee_amount": "0.004500",
+    "xp_gained": 0.0,
+    "created_at": "2026-04-09T12:00:00Z",
+    "route": []
+  }
+]
+```
 
 ---
 
