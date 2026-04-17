@@ -1,7 +1,8 @@
 import uuid
 from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import select, tuple_
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -53,6 +54,25 @@ class LiquidityPoolRepository(BaseRepository[LiquidityPool]):
         )
         return result.scalar_one_or_none()
 
+    async def get_by_ids_for_update(
+        self,
+        pool_ids: list[uuid.UUID],
+    ) -> list[LiquidityPool]:
+        if not pool_ids:
+            return []
+
+        result = await self.db.execute(
+            select(LiquidityPool)
+            .where(LiquidityPool.id.in_(pool_ids))
+            .options(
+                selectinload(LiquidityPool.coin_a),
+                selectinload(LiquidityPool.coin_b),
+            )
+            .order_by(LiquidityPool.id)
+            .with_for_update()
+        )
+        return list(result.scalars().all())
+
 
 class ActorRepository(BaseRepository[Actor]):
     def __init__(self, db: AsyncSession) -> None:
@@ -76,6 +96,41 @@ class ActorRepository(BaseRepository[Actor]):
             select(ActorCoinBalance)
             .where(ActorCoinBalance.actor_id == actor_id)
             .options(selectinload(ActorCoinBalance.coin))
+        )
+        return list(result.scalars().all())
+
+    async def get_balances_for_update_many(
+        self,
+        keys: list[tuple[uuid.UUID, uuid.UUID]],
+    ) -> list[ActorCoinBalance]:
+        if not keys:
+            return []
+
+        unique_keys = sorted(set(keys), key=lambda item: (str(item[0]), str(item[1])))
+        await self.db.execute(
+            insert(ActorCoinBalance)
+            .values(
+                [
+                    {
+                        "actor_id": actor_id,
+                        "coin_id": coin_id,
+                        "amount": Decimal("0"),
+                    }
+                    for actor_id, coin_id in unique_keys
+                ]
+            )
+            .on_conflict_do_nothing(
+                index_elements=[ActorCoinBalance.actor_id, ActorCoinBalance.coin_id]
+            )
+        )
+
+        result = await self.db.execute(
+            select(ActorCoinBalance)
+            .where(
+                tuple_(ActorCoinBalance.actor_id, ActorCoinBalance.coin_id).in_(unique_keys)
+            )
+            .order_by(ActorCoinBalance.actor_id, ActorCoinBalance.coin_id)
+            .with_for_update()
         )
         return list(result.scalars().all())
 

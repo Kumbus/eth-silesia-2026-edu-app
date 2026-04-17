@@ -48,6 +48,7 @@ class SwapRequest(BaseModel):
     from_coin_id: uuid.UUID
     to_coin_id: uuid.UUID
     from_amount: Decimal = Field(gt=0)
+    min_to_amount: Decimal | None = Field(default=None, gt=0)
 
 
 class ExchangeOut(BaseModel):
@@ -56,6 +57,7 @@ class ExchangeOut(BaseModel):
     to_coin: CoinRef
     from_amount: Decimal
     to_amount: Decimal
+    slippage: Decimal = Decimal("0")
     fee_amount: Decimal
     xp_gained: float = 0.0
     created_at: datetime

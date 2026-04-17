@@ -67,6 +67,7 @@ class Exchange(UUIDPrimaryKey, TimestampMixin, Base):
     )
     from_amount: Mapped[Decimal] = mapped_column(Numeric(28, 8), nullable=False)
     to_amount: Mapped[Decimal] = mapped_column(Numeric(28, 8), nullable=False)
+    slippage: Mapped[Decimal] = mapped_column(Numeric(28, 8), nullable=False, default=Decimal("0"))
     fee_amount: Mapped[Decimal] = mapped_column(Numeric(28, 8), nullable=False)
 
     actor: Mapped[Actor] = relationship("Actor", back_populates="exchanges")

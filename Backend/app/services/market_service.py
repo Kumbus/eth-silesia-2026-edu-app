@@ -65,6 +65,48 @@ def _find_route(
     return None
 
 
+def _simulate_route(
+    route: list,
+    from_coin: Coin,
+    amount_in: Decimal,
+    *,
+    mutate_pools: bool,
+) -> tuple[Decimal, Decimal, list[CoinRef]]:
+    current_amount = amount_in
+    current_coin_id = from_coin.id
+    total_fee = Decimal("0")
+    route_coins: list[CoinRef] = [
+        CoinRef(id=from_coin.id, symbol=from_coin.symbol, name=from_coin.name)
+    ]
+
+    for pool in route:
+        if pool.coin_a_id == current_coin_id:
+            reserve_in, reserve_out = pool.reserve_a, pool.reserve_b
+            next_coin_id = pool.coin_b_id
+            next_coin_obj = pool.coin_b
+            updates = ("reserve_a", "reserve_b")
+        else:
+            reserve_in, reserve_out = pool.reserve_b, pool.reserve_a
+            next_coin_id = pool.coin_a_id
+            next_coin_obj = pool.coin_a
+            updates = ("reserve_b", "reserve_a")
+
+        amount_out, fee = _amm_out(current_amount, reserve_in, reserve_out, pool.fee_pct)
+        total_fee += fee
+
+        if mutate_pools:
+            setattr(pool, updates[0], getattr(pool, updates[0]) + current_amount)
+            setattr(pool, updates[1], getattr(pool, updates[1]) - amount_out)
+
+        current_amount = amount_out
+        current_coin_id = next_coin_id
+        route_coins.append(
+            CoinRef(id=next_coin_obj.id, symbol=next_coin_obj.symbol, name=next_coin_obj.name)
+        )
+
+    return current_amount, total_fee, route_coins
+
+
 class MarketService:
     def __init__(
         self,
@@ -167,55 +209,50 @@ class MarketService:
         if not route:
             raise NotFoundError("No route found for this swap")
 
-        # Check user has enough balance upfront
-        from_balance = await self._actor_repo.get_balance(actor_id, from_coin.id)
-        if not from_balance or from_balance.amount < request.from_amount:
+        quoted_amount_out, _, _ = _simulate_route(
+            route,
+            from_coin,
+            request.from_amount,
+            mutate_pools=False,
+        )
+
+        locked_pools = await self._pool_repo.get_by_ids_for_update([pool.id for pool in route])
+        locked_pools_by_id = {pool.id: pool for pool in locked_pools}
+        locked_route = [locked_pools_by_id[pool.id] for pool in route]
+
+        locked_balances = await self._actor_repo.get_balances_for_update_many(
+            [
+                (actor_id, from_coin.id),
+                (actor_id, to_coin.id),
+            ]
+        )
+        balances_by_key = {
+            (balance.actor_id, balance.coin_id): balance
+            for balance in locked_balances
+        }
+        from_balance = balances_by_key[(actor_id, from_coin.id)]
+        to_balance = balances_by_key[(actor_id, to_coin.id)]
+
+        if from_balance.amount < request.from_amount:
             raise BadRequestError("Insufficient balance")
 
-        # Execute route hop by hop
-        current_amount = request.from_amount
-        current_coin_id = from_coin.id
-        total_fee = Decimal("0")
-        route_coins: list[CoinRef] = [
-            CoinRef(id=from_coin.id, symbol=from_coin.symbol, name=from_coin.name)
-        ]
+        amount_out, total_fee, route_coins = _simulate_route(
+            locked_route,
+            from_coin,
+            request.from_amount,
+            mutate_pools=True,
+        )
+        if request.min_to_amount is not None and amount_out < request.min_to_amount:
+            raise BadRequestError("Slippage exceeded the accepted minimum output")
 
-        for pool in route:
-            if pool.coin_a_id == current_coin_id:
-                reserve_in, reserve_out = pool.reserve_a, pool.reserve_b
-                next_coin_id = pool.coin_b_id
-                next_coin_obj = pool.coin_b
-            else:
-                reserve_in, reserve_out = pool.reserve_b, pool.reserve_a
-                next_coin_id = pool.coin_a_id
-                next_coin_obj = pool.coin_a
-
-            amount_out, fee = _amm_out(current_amount, reserve_in, reserve_out, pool.fee_pct)
-            total_fee += fee
-
-            # Update pool reserves
-            if pool.coin_a_id == current_coin_id:
-                pool.reserve_a += current_amount
-                pool.reserve_b -= amount_out
-            else:
-                pool.reserve_b += current_amount
-                pool.reserve_a -= amount_out
-
-            current_amount = amount_out
-            current_coin_id = next_coin_id
-            route_coins.append(
-                CoinRef(id=next_coin_obj.id, symbol=next_coin_obj.symbol, name=next_coin_obj.name)
-            )
-
-        amount_out = current_amount
+        slippage = (amount_out - quoted_amount_out).quantize(Decimal("0.00000001"))
 
         # Update actor balances (only from and to — intermediates stay in pools)
-        new_from = from_balance.amount - request.from_amount
-        await self._actor_repo.upsert_balance(actor_id, from_coin.id, new_from)
+        from_balance.amount -= request.from_amount
+        if from_balance.amount < 0:
+            raise BadRequestError("Insufficient balance")
 
-        to_balance = await self._actor_repo.get_balance(actor_id, to_coin.id)
-        new_to = (to_balance.amount if to_balance else Decimal("0")) + amount_out
-        await self._actor_repo.upsert_balance(actor_id, to_coin.id, new_to)
+        to_balance.amount += amount_out
 
         # Record exchange
         exchange = Exchange(
@@ -224,6 +261,7 @@ class MarketService:
             to_coin_id=to_coin.id,
             from_amount=request.from_amount,
             to_amount=amount_out,
+            slippage=slippage,
             fee_amount=total_fee,
         )
         exchange = await self._exchange_repo.create_exchange(exchange)
@@ -253,6 +291,7 @@ class MarketService:
             to_coin=CoinRef(id=to_coin.id, symbol=to_coin.symbol, name=to_coin.name),
             from_amount=exchange.from_amount,
             to_amount=exchange.to_amount,
+            slippage=exchange.slippage,
             fee_amount=exchange.fee_amount,
             xp_gained=xp_gained,
             created_at=exchange.created_at,
@@ -271,6 +310,7 @@ class MarketService:
                 to_coin=CoinRef(id=ex.to_coin.id, symbol=ex.to_coin.symbol, name=ex.to_coin.name),
                 from_amount=ex.from_amount,
                 to_amount=ex.to_amount,
+                slippage=ex.slippage,
                 fee_amount=ex.fee_amount,
                 created_at=ex.created_at,
             )
@@ -293,15 +333,27 @@ class MarketService:
         if not recipient or not recipient.actor_id:
             raise NotFoundError("Recipient wallet address not found")
 
-        from_balance = await self._actor_repo.get_balance(sender.actor_id, coin.id)
-        if not from_balance or from_balance.amount < request.amount:
+        locked_balances = await self._actor_repo.get_balances_for_update_many(
+            [
+                (sender.actor_id, coin.id),
+                (recipient.actor_id, coin.id),
+            ]
+        )
+        balances_by_key = {
+            (balance.actor_id, balance.coin_id): balance
+            for balance in locked_balances
+        }
+        from_balance = balances_by_key[(sender.actor_id, coin.id)]
+        to_balance = balances_by_key[(recipient.actor_id, coin.id)]
+
+        if from_balance.amount < request.amount:
             raise BadRequestError("Insufficient balance")
 
-        await self._actor_repo.upsert_balance(sender.actor_id, coin.id, from_balance.amount - request.amount)
+        from_balance.amount -= request.amount
+        if from_balance.amount < 0:
+            raise BadRequestError("Insufficient balance")
 
-        to_balance = await self._actor_repo.get_balance(recipient.actor_id, coin.id)
-        new_to = (to_balance.amount if to_balance else Decimal("0")) + request.amount
-        await self._actor_repo.upsert_balance(recipient.actor_id, coin.id, new_to)
+        to_balance.amount += request.amount
 
         return TransferOut(
             coin=CoinRef(id=coin.id, symbol=coin.symbol, name=coin.name),
@@ -321,6 +373,8 @@ class MarketService:
         coin = result.scalar_one_or_none()
         if not coin:
             return
-        balance = await self._actor_repo.get_balance(user.actor_id, coin.id)
-        new_amount = (balance.amount if balance else Decimal("0")) + amount
-        await self._actor_repo.upsert_balance(user.actor_id, coin.id, new_amount)
+        balances = await self._actor_repo.get_balances_for_update_many(
+            [(user.actor_id, coin.id)]
+        )
+        balance = balances[0]
+        balance.amount += amount
