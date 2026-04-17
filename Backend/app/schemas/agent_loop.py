@@ -52,6 +52,9 @@ class EventLoopEventOut(BaseModel):
     event_type: str
     severity: float
     status: str
+    is_follow_up: bool
+    anchor_event_id: uuid.UUID | None
+    follow_up_streak: int
     created_at: datetime
 
     model_config = {"from_attributes": True}

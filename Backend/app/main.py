@@ -1,7 +1,7 @@
 import asyncio
 import logging
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -13,17 +13,22 @@ from sqlalchemy import text
 from app.api.router import api_router
 from app.config import settings
 from app.core.limiter import limiter
-from app.core.middleware import ProcessTimeMiddleware, RequestIDMiddleware, SecurityHeadersMiddleware
+from app.core.middleware import (
+    ProcessTimeMiddleware,
+    RequestIDMiddleware,
+    SecurityHeadersMiddleware,
+)
 
 logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:  # noqa: ARG001
+async def lifespan(app: FastAPI) -> AsyncGenerator[None]:  # noqa: ARG001
     from app.database import AsyncSessionLocal, engine
     from app.models import Base  # noqa: F401 — side-effect registers all models
     from app.seed import seed_if_empty
     from app.services.agent_loop_service import create_agent_loop_service
+    from app.services.schema_migrations import ensure_agent_loop_schema
 
     # Wait for PostgreSQL to be ready
     for attempt in range(1, 11):
@@ -41,6 +46,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:  # noqa: ARG001
     # Create all tables (idempotent — safe on every restart)
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        await ensure_agent_loop_schema(conn)
     logger.info("Database schema ready")
 
     # Seed reference and dev data if the database is empty

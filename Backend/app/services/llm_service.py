@@ -4,6 +4,19 @@ from typing import Any
 
 import httpx
 
+from app.config import settings
+from app.core.exceptions import ServiceUnavailableError
+from app.schemas.agent_loop import (
+    AGENT_DECISION_SCHEMA,
+    GENERATED_EVENT_SCHEMA,
+    AgentDecision,
+    GeneratedEvent,
+    validate_agent_decision,
+    validate_generated_event,
+)
+from app.services.agent_loop_prompts import render_agent_decision_messages, render_event_messages
+from app.services.prompt_service import PromptService
+
 _UNSUPPORTED_SCHEMA_KEYWORDS = frozenset(
     {
         "minLength",
@@ -55,22 +68,12 @@ def _extract_json(text: str, schema_name: str) -> dict[str, Any]:
 
     raise ServiceUnavailableError(
         f"LLM response for '{schema_name}' did not contain parseable JSON."
-    )
-
-
-from app.config import settings
-from app.core.exceptions import ServiceUnavailableError
-from app.schemas.agent_loop import (
-    AGENT_DECISION_SCHEMA,
-    GENERATED_EVENT_SCHEMA,
-    AgentDecision,
-    GeneratedEvent,
-    validate_agent_decision,
-    validate_generated_event,
-)
-from app.services.prompt_service import PromptService
+        )
 
 logger = logging.getLogger(__name__)
+
+EVENT_GENERATION_TEMPERATURE = 0.6
+AGENT_DECISION_TEMPERATURE = 0.35
 
 
 class LLMService:
@@ -82,57 +85,43 @@ class LLMService:
         self._timeout = settings.LLM_TIMEOUT_SECONDS
         self._prompts = PromptService(settings.LLM_PROMPTS_DIR)
 
-    async def generate_event(self) -> GeneratedEvent:
+    async def generate_event(
+        self,
+        *,
+        continuity: dict[str, Any],
+        recent_events: list[dict[str, Any]],
+        anchor_event: dict[str, Any] | None,
+    ) -> GeneratedEvent:
         payload = await self._structured_chat(
             model_name=await self._resolve_model(self._event_model),
-            schema_name="generated_event",
+            schema_name="market_event",
             schema=GENERATED_EVENT_SCHEMA,
-            messages=[
-                {
-                    "role": "system",
-                    "content": self._prompts.render_json_field(
-                        "agent_loop/event_generation.json",
-                        "system",
-                    ),
-                },
-                {
-                    "role": "user",
-                    "content": self._prompts.render_json_field(
-                        "agent_loop/event_generation.json",
-                        "user",
-                    ),
-                },
-            ],
+            messages=render_event_messages(
+                prompt_service=self._prompts,
+                continuity=continuity,
+                recent_events=recent_events,
+                anchor_event=anchor_event,
+            ),
+            temperature=EVENT_GENERATION_TEMPERATURE,
         )
         return validate_generated_event(payload)
 
     async def ask_agent_decision(
         self,
         *,
-        agent_system_prompt: str,
-        context: dict[str, Any],
+        agent_persona: str,
+        prompt_payload: dict[str, Any],
     ) -> AgentDecision:
         payload = await self._structured_chat(
             model_name=await self._resolve_model(self._agent_model),
             schema_name="agent_decision",
             schema=AGENT_DECISION_SCHEMA,
-            messages=[
-                {
-                    "role": "system",
-                    "content": (
-                        f"{agent_system_prompt.strip()}\n\n"
-                        f"{self._prompts.render_json_field('agent_loop/agent_decision.json', 'system_suffix')}"
-                    ),
-                },
-                {
-                    "role": "user",
-                    "content": self._prompts.render_json_field(
-                        "agent_loop/agent_decision.json",
-                        "user",
-                        context_json=json.dumps(context, default=str, indent=2),
-                    ),
-                },
-            ],
+            messages=render_agent_decision_messages(
+                prompt_service=self._prompts,
+                agent_persona=agent_persona,
+                prompt_payload=prompt_payload,
+            ),
+            temperature=AGENT_DECISION_TEMPERATURE,
         )
         return validate_agent_decision(payload)
 
@@ -168,6 +157,7 @@ class LLMService:
         schema_name: str,
         schema: dict[str, Any],
         messages: list[dict[str, str]],
+        temperature: float,
     ) -> dict[str, Any]:
         headers = {
             "Authorization": f"Bearer {self._api_key}",
@@ -176,7 +166,7 @@ class LLMService:
         payload = {
             "model": model_name,
             "messages": messages,
-            "temperature": 0.7,
+            "temperature": temperature,
             "response_format": {
                 "type": "json_schema",
                 "json_schema": {
@@ -199,12 +189,18 @@ class LLMService:
             raise ServiceUnavailableError("LLM chat completion failed.") from exc
 
         data = response.json()
-        logger.debug("LLM raw response for %r: %s", schema_name, json.dumps(data, default=str)[:2000])
+        logger.debug(
+            "LLM raw response for %r: %s",
+            schema_name,
+            json.dumps(data, default=str)[:2000],
+        )
         try:
             message = data["choices"][0]["message"]
             content = message.get("content") or message.get("reasoning_content") or ""
         except (KeyError, IndexError, TypeError) as exc:
-            raise ServiceUnavailableError("LLM provider returned an unexpected response shape.") from exc
+            raise ServiceUnavailableError(
+                "LLM provider returned an unexpected response shape."
+            ) from exc
 
         if isinstance(content, dict):
             return content

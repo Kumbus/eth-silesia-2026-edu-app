@@ -1,291 +1,184 @@
-# Events and Agents Loop
+# Runtime Event-Agent Background Flow
 
-## Goal
+This document describes the live backend flow behind the automatic event-agent loop in `Backend/app/services/agent_loop_service.py`.
 
-The events and agents loop makes the DEX simulation feel alive.
+The loop is started from `Backend/app/main.py` when `AGENT_LOOP_ENABLED=true`. It runs one round, commits the database transaction, sleeps for `AGENT_LOOP_INTERVAL_SECONDS`, and repeats.
 
-An event is only a short news-like description, for example:
-- `War begins in Eastern Europe`
+No REST round-control endpoints are exposed. The public event feed remains the existing websocket:
 
-It does **not** directly change liquidity pools or prices.
+- `WS /api/ws/events?token=<access_token>`
 
-Agents and users interpret the event themselves.
+## Scope and Source of Truth
 
----
+- Code under `Backend/app/` is canonical.
+- Prompt text lives in `Backend/app/prompts/agent_loop/`.
+- `docs/` and `db/init/*.sql` are reference documentation; SQLAlchemy models and `Backend/app/seed.py` define runtime schema and seed behavior.
+- A runtime round is one persisted `events` row plus persisted `agent_actions` rows linked to that event.
 
-## LLM integration
+## Responsibility Split
 
-The backend talks to an LLM provider over an OpenAI-compatible REST API.
+The LLM is responsible for:
 
-Current target runtime is LM Studio, but the backend naming stays generic so the provider can be swapped later.
+- generating one event payload that fits the `GeneratedEvent` schema
+- generating one agent action payload that fits the `AgentDecision` schema
 
-Current backend assumptions:
+The backend is responsible for:
 
-- base URL: `http://127.0.0.1:1234/v1`
-- event generator model and agent model can be configured separately
-- if no model is configured, the backend asks LM Studio for the loaded model list and uses the first one
-- structured responses are enforced with JSON Schema
+- planning event continuity
+- assembling prompts
+- enforcing structured JSON output
+- resolving personas
+- determining agent order
+- validating decisions
+- routing swaps through available pairs
+- running AMM math through `MarketService.swap_actor`
+- persisting `events`, `exchanges`, and `agent_actions`
+- updating balances and liquidity pools
+- broadcasting each generated event through the websocket event feed
 
-Relevant backend config:
+The event itself is narrative input only. It does not change balances, pools, or prices directly. Only validated agent swaps mutate market state.
 
-- `LLM_BASE_URL`
-- `LLM_API_KEY`
-- `LLM_EVENT_MODEL`
-- `LLM_AGENT_MODEL`
-- `LLM_TIMEOUT_SECONDS`
-- `LLM_PROMPTS_DIR`
-- `AGENT_LOOP_ENABLED`
-- `AGENT_LOOP_INTERVAL_SECONDS`
+## What One Runtime Round Does
 
-Prompt files live in:
+### 1. Load Recent Events and Plan Continuity
 
-- `Backend/app/prompts/agent_loop/`
-- example files: `event_generation.json`, `agent_decision.json`
+The runtime loads the latest 3 persisted events, converts them to chronological prompt records, and plans continuity with:
 
----
+- continuity window size: `3`
+- follow-up probability: `0.25`
+- anchor weights:
+  - `t-1`: `0.70`
+  - `t-2`: `0.20`
+  - `t-3`: `0.10`
+- maximum consecutive follow-ups: `2`
 
-## Core idea
+If there is no recent history, the next event is forced standalone. If the previous event already ended a streak of 2 follow-ups, the next event is also forced standalone.
 
-- Event = narrative input only
-- Each agent has its own persona in `agent.system_prompt`
-- Agent can only:
-  - `hold`
-  - `swap`
-- Backend validates every decision
-- Backend performs all swap math and balance updates
-- Agents are processed sequentially
-- Agent order should **not always be fixed**
-- Agent order should be **shuffled or rotated per round**
-- Prefer **deterministic shuffle** using round or `event.id` as seed
-
-The LLM decides **intent**.  
-The backend executes **rules**.
-
----
-
-## Event response
-
-### Example
-```json
-{
-  "title": "War begins in Eastern Europe",
-  "content": "Global uncertainty rises as markets react to escalating conflict."
-}
-````
-
-### JSON Schema
+The continuity metadata passed to the event prompt is either:
 
 ```json
-{
-  "type": "object",
-  "additionalProperties": false,
-  "required": ["title", "content"],
-  "properties": {
-    "title": {
-      "type": "string",
-      "minLength": 5,
-      "maxLength": 120
-    },
-    "content": {
-      "type": "string",
-      "minLength": 20,
-      "maxLength": 500
-    }
-  }
-}
+{"follow_up_selected": false, "anchor_event_ref": null}
 ```
 
----
-
-## Agent decision response
-
-The LLM returns either `hold` or `swap`.
-
-### Hold example
+or:
 
 ```json
-{
-  "decision_type": "hold",
-  "reason": "I prefer to stay defensive during uncertainty."
-}
+{"follow_up_selected": true, "anchor_event_ref": "event-uuid"}
 ```
 
-### Swap example
+### 2. Generate and Persist the Event
 
-```json
-{
-  "decision_type": "swap",
-  "from_symbol": "ETH",
-  "to_symbol": "USDC",
-  "amount": 1.5,
-  "reason": "I expect investors to reduce risk."
-}
+`LLMService.generate_event()` renders:
+
+- the system prompt from `Backend/app/prompts/agent_loop/event_generation.json`
+- the user template from the same file
+- serialized `continuity`, `topic_target`, `recent_events`, and `anchor_event` sections
+
+Runtime currently passes `topic_target` as `null`.
+
+The LLM request uses OpenAI-compatible chat completions with JSON schema output:
+
+- schema name: `market_event`
+- schema: `GeneratedEvent`
+- temperature: `0.6`
+
+The persisted `events` row stores:
+
+- `title`
+- `content`
+- `event_type`
+- `severity`
+- `status`
+- `is_follow_up`
+- `anchor_event_id`
+- `follow_up_streak`
+
+After persistence, the event is broadcast on `WS /api/ws/events`.
+
+### 3. Load Agents and Determine Order
+
+All agents are loaded from the `agents` table and shuffled with:
+
+```python
+random.Random(event.id.int).shuffle(agents)
 ```
 
-### JSON Schema
+The order changes from round to round, is deterministic for a given event id, and later agents see market state after earlier agents have already acted.
 
-```json
-{
-  "oneOf": [
-    {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["decision_type", "reason"],
-      "properties": {
-        "decision_type": {
-          "const": "hold"
-        },
-        "reason": {
-          "type": "string",
-          "minLength": 5,
-          "maxLength": 300
-        }
-      }
-    },
-    {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "decision_type",
-        "from_symbol",
-        "to_symbol",
-        "amount",
-        "reason"
-      ],
-      "properties": {
-        "decision_type": {
-          "const": "swap"
-        },
-        "from_symbol": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 10
-        },
-        "to_symbol": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 10
-        },
-        "amount": {
-          "type": "number",
-          "exclusiveMinimum": 0
-        },
-        "reason": {
-          "type": "string",
-          "minLength": 5,
-          "maxLength": 300
-        }
-      }
-    }
-  ]
-}
-```
-
----
-
-## Loop
-
-### 1. Generate event
-
-The backend asks the LLM to generate:
-
-* `title`
-* `content`
-
-The event is saved in the `event` table.
-
-Implementation note:
-
-- provider client: `Backend/app/services/llm_service.py`
-- round orchestrator: `Backend/app/services/agent_loop_service.py`
-- prompt files: `Backend/app/prompts/agent_loop/*.json`
-- background loop starts with the backend app and runs periodically
-
-### 2. Build agent context
+### 4. Build Per-Agent Context
 
 For each agent, the backend loads:
 
-* agent persona
-* latest event
-* current balances
-* available swap pairs
-* recent trades
+- current balances from `actor_coin_balances`
+- recent executed actions for the same agent:
+  - only `hold` and `swap`
+  - only status `executed`
+  - limit `5`
+- all available directed trade routes derived from liquidity pools
+- recent global trades from `exchanges`
+- current pool reserves and fees
 
-### 3. Determine agent order
+The prompt payload is serialized into these sections:
 
-Agents are still processed sequentially, but the order should change between rounds.
+- `market_event`
+- `portfolio`
+- `self_history`
+- `trade_routes`
+- `market_activity`
+- `market_state`
 
-Recommended approach:
+### 5. Resolve Persona and Generate One Decision
 
-* shuffle or rotate order once per round
-* use deterministic seed based on `event.id` or round number
+Persona text is resolved in this order:
 
-This avoids bias where the same agent always acts first on the unchanged market state.
+1. built-in persona for `save`, `risk`, or `balanced`
+2. fallback to `agent.system_prompt`
+3. fail the agent turn if no persona is available
 
-### 4. Ask agent for decision
+`LLMService.ask_agent_decision()` renders:
 
-The LLM returns JSON matching the agent decision schema.
+- the agent system prompt template with the resolved persona
+- the tagged user context sections
 
-Each agent receives:
+The LLM request uses:
 
-* its `system_prompt`
-* current event
-* current balances
-* direct swap pairs from liquidity pools
-* recent trades for that agent
+- schema name: `agent_decision`
+- schema: `HoldDecision | SwapDecision`
+- temperature: `0.35`
 
-### 5. Validate decision
+The runtime expects exactly one structured decision:
 
-Backend checks:
+- `hold`
+- `swap`
 
-* correct JSON shape
-* coins exist
-* pair exists
-* enough balance
-* `from_symbol != to_symbol`
-* `amount > 0`
-
-If invalid:
-
-* no swap is executed
-* save `agent_action` with status `rejected`
-
-### 6. Execute swap
-
-If valid:
-
-* backend calculates swap output and fee
-* updates balances
-* updates pool reserves
-* inserts `exchange`
-* inserts `agent_action` with status `executed`
+### 6. Validate and Execute the Decision
 
 For `hold`:
 
-* save `agent_action`
-* no `exchange`
+- persist `agent_actions` with `decision_type='hold'`
+- persist `status='executed'`
+- do not create an exchange
 
-Implementation note:
+For `swap`, the backend validates:
 
-* the LLM never touches balances or reserves directly
-* backend executes swaps through the same market logic used by users
-* agent swaps do **not** grant user XP or badges
+- `amount > 0`
+- `from_symbol != to_symbol`
+- both symbols are known in the current prompt context
+- a direct or multi-hop route exists in `trade_routes.available_pairs`
+- the agent has sufficient balance
 
-### 7. Continue with next agent
+Invalid swaps are persisted as rejected actions and do not mutate balances, pools, or exchanges.
 
-Agents are processed one by one in the selected round order.
+Valid swaps are executed through `MarketService.swap_actor()`, which locks balances and pools, applies AMM math, updates reserves and balances, and inserts the `exchange` row. The resulting `agent_action` is persisted as `status='executed'` with the new `exchange_id`.
 
-This means later agents see the market after earlier agents already acted.
+If context loading, persona resolution, LLM generation, parsing, validation, or persistence fails for one agent, the runtime persists a failed action and continues with the remaining agents.
 
----
+## Round Logic Summary
 
-## Why shuffled sequential order
-
-Fixed order introduces structural bias:
-
-* earlier agents always act on older market state
-* later agents always react to updated pools
-
-Shuffled or rotated sequential order keeps implementation simple while making the simulation fairer and easier to replay.
-
----
+- A round is sequential, not parallel.
+- Agent order is deterministically shuffled from `event.id`.
+- The event does not change market state by itself.
+- Only validated swaps mutate balances and pools.
+- Later agents see the updated state created by earlier executed swaps in the same round.
+- Follow-up continuity affects event generation, but not market state directly.
+- The runtime uses existing websocket delivery and does not expose new round-control REST endpoints.

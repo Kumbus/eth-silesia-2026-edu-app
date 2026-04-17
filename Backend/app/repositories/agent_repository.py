@@ -50,3 +50,18 @@ class AgentActionRepository(BaseRepository[AgentAction]):
             .limit(limit)
         )
         return list(result.scalars().all())
+
+    async def get_recent_executed_for_agent(
+        self, agent_id: uuid.UUID, limit: int = 5
+    ) -> list[AgentAction]:
+        result = await self.db.execute(
+            select(AgentAction)
+            .where(
+                AgentAction.agent_id == agent_id,
+                AgentAction.status == "executed",
+                AgentAction.decision_type.in_(("hold", "swap")),
+            )
+            .order_by(AgentAction.created_at.desc(), AgentAction.id.desc())
+            .limit(limit)
+        )
+        return list(result.scalars().all())
