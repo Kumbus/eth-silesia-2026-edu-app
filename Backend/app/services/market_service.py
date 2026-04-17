@@ -142,6 +142,15 @@ class MarketService:
         if not user.actor_id:
             raise BadRequestError("User has no trading account. Please contact support.")
 
+        return await self.swap_actor(user.actor_id, request, reward_user=user)
+
+    async def swap_actor(
+        self,
+        actor_id: uuid.UUID,
+        request: SwapRequest,
+        reward_user: User | None = None,
+    ) -> ExchangeOut:
+
         # Validate coins exist
         from_coin = await self._coin_repo.get_by_id(request.from_coin_id)
         to_coin = await self._coin_repo.get_by_id(request.to_coin_id)
@@ -159,7 +168,7 @@ class MarketService:
             raise NotFoundError("No route found for this swap")
 
         # Check user has enough balance upfront
-        from_balance = await self._actor_repo.get_balance(user.actor_id, from_coin.id)
+        from_balance = await self._actor_repo.get_balance(actor_id, from_coin.id)
         if not from_balance or from_balance.amount < request.from_amount:
             raise BadRequestError("Insufficient balance")
 
@@ -202,15 +211,15 @@ class MarketService:
 
         # Update actor balances (only from and to — intermediates stay in pools)
         new_from = from_balance.amount - request.from_amount
-        await self._actor_repo.upsert_balance(user.actor_id, from_coin.id, new_from)
+        await self._actor_repo.upsert_balance(actor_id, from_coin.id, new_from)
 
-        to_balance = await self._actor_repo.get_balance(user.actor_id, to_coin.id)
+        to_balance = await self._actor_repo.get_balance(actor_id, to_coin.id)
         new_to = (to_balance.amount if to_balance else Decimal("0")) + amount_out
-        await self._actor_repo.upsert_balance(user.actor_id, to_coin.id, new_to)
+        await self._actor_repo.upsert_balance(actor_id, to_coin.id, new_to)
 
         # Record exchange
         exchange = Exchange(
-            actor_id=user.actor_id,
+            actor_id=actor_id,
             from_coin_id=from_coin.id,
             to_coin_id=to_coin.id,
             from_amount=request.from_amount,
@@ -219,19 +228,23 @@ class MarketService:
         )
         exchange = await self._exchange_repo.create_exchange(exchange)
 
-        # Award XP for every trade
-        xp_gained = _TRADE_XP_REWARD
-        user.xp += xp_gained
+        xp_gained = 0.0
+        if reward_user is not None:
+            # Award XP only for human users, never for autonomous agents.
+            xp_gained = _TRADE_XP_REWARD
+            reward_user.xp += xp_gained
 
-        first_trade_badge = await self._badge_repo.get_by_key("first_trade")
-        if first_trade_badge:
-            already_has = await self._badge_repo.user_has_badge(user.id, first_trade_badge.id)
-            if not already_has:
-                await self._badge_repo.award_badge(user.id, first_trade_badge.id)
-                user.xp += first_trade_badge.xp
-                xp_gained += first_trade_badge.xp
+            first_trade_badge = await self._badge_repo.get_by_key("first_trade")
+            if first_trade_badge:
+                already_has = await self._badge_repo.user_has_badge(
+                    reward_user.id, first_trade_badge.id
+                )
+                if not already_has:
+                    await self._badge_repo.award_badge(reward_user.id, first_trade_badge.id)
+                    reward_user.xp += first_trade_badge.xp
+                    xp_gained += first_trade_badge.xp
 
-        user.level = xp_to_level(user.xp)
+            reward_user.level = xp_to_level(reward_user.xp)
         await self._actor_repo.db.flush()
 
         return ExchangeOut(

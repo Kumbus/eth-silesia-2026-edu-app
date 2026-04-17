@@ -39,6 +39,11 @@ docker compose up --build
      - 2 badges
      - 2 dev users + 1 AI agent
      - Liquidity pools, balances, exchanges, events and agent actions
+   - If `AGENT_LOOP_ENABLED=true`, starts a background loop that periodically:
+     - generates a narrative market event through the configured LLM provider
+     - asks each configured agent for a `hold` or `swap` decision
+     - validates every response against JSON Schema and backend rules
+     - executes valid swaps and stores `agent_actions`
    - FastAPI listens on port 8000
    - API docs available at `http://localhost:8000/docs`
 
@@ -86,8 +91,14 @@ cp .env.example .env
 |---|---|---|
 | `POSTGRES_PASSWORD` | ✅ | Database password |
 | `SECRET_KEY` | ✅ | JWT signing key — use a long random string in production |
-| `DATABASE_URL` | ✅ | Full async DSN, e.g. `postgresql+asyncpg://postgres:pass@db:5432/hackathon_db` |
 | `ALLOWED_ORIGINS` | ✅ | Comma-separated or JSON array of allowed CORS origins |
+| `LLM_BASE_URL` | — | OpenAI-compatible LLM endpoint. For Docker on Windows/macOS, `http://host.docker.internal:1234/v1` reaches LM Studio running on the host |
+| `LLM_API_KEY` | — | Bearer token sent to the LLM API. For LM Studio the default `lm-studio` is enough |
+| `LLM_EVENT_MODEL` | — | Model used to generate events. If empty, backend picks the first loaded model returned by `/v1/models` |
+| `LLM_AGENT_MODEL` | — | Model used for agent decisions. If empty, backend picks the first loaded model returned by `/v1/models` |
+| `LLM_TIMEOUT_SECONDS` | — | Timeout for requests to the LLM provider. For local models a higher value like `180` is recommended |
+| `AGENT_LOOP_ENABLED` | — | Enables the background loop that creates events and runs agents |
+| `AGENT_LOOP_INTERVAL_SECONDS` | — | Delay between loop rounds |
 | `ALGORITHM` | — | JWT algorithm (default: `HS256`) |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | — | Access token TTL (default: `15`) |
 | `REFRESH_TOKEN_EXPIRE_DAYS` | — | Refresh token TTL (default: `7`) |
@@ -96,6 +107,34 @@ cp .env.example .env
 | `RATE_LIMIT_DEFAULT` | — | Global rate limit (default: `100/minute`) |
 | `RATE_LIMIT_AUTH` | — | Auth endpoints rate limit (default: `10/minute`) |
 | `PGADMIN_EMAIL` / `PGADMIN_PASSWORD` | — | pgAdmin login at `http://localhost:5050` |
+
+---
+
+## Testing with LM Studio
+
+1. Install LM Studio and download at least one instruct/chat model.
+2. Load the model in LM Studio.
+3. Start the LM Studio API server on port `1234`.
+4. Keep `LLM_BASE_URL=http://host.docker.internal:1234/v1` when the backend runs in Docker.
+   If you run the backend directly on your host instead of Docker, use `http://127.0.0.1:1234/v1`.
+5. Start the stack:
+
+```bash
+docker compose up --build
+```
+
+6. Watch backend logs. With `AGENT_LOOP_ENABLED=true`, the backend should periodically log completed loop rounds.
+7. Verify new rows in:
+   - `events`
+   - `agent_actions`
+   - `exchanges`
+
+Prompt files used by the loop live in:
+
+- `Backend/app/prompts/agent_loop/event_generation.json`
+- `Backend/app/prompts/agent_loop/agent_decision.json`
+
+If you want to pause the simulation, set `AGENT_LOOP_ENABLED=false`.
 
 ---
 
