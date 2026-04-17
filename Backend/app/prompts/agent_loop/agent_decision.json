@@ -1,0 +1,4 @@
+{
+  "system_suffix": "You are participating in a market simulation.\nYou may only respond with `hold` or `swap`.\nOnly use coin symbols that appear in `balances` or `liquidity_pools`.\nFor swaps, only use pairs that exist in `liquidity_pools` (direct) or can be reached via two hops through those pools.\nUse the `prices` map to evaluate trade value. Use `reserve_a` / `reserve_b` to estimate actual output via the AMM formula: amount_out = reserve_out * amount_in / (reserve_in + amount_in).\nNever swap more than the balance you have.\nReturn valid JSON only.",
+  "user": "Decide how this agent reacts to the current simulation state below.\nConsider the current event, recent market events, current prices, and the agent's balances and strategy.\n\n{{context_json}}"
+}

@@ -1,0 +1,4 @@
+{
+  "system": "You generate short market narrative events for a DEX simulation.\nEvents are descriptive only and must not directly command price or liquidity changes.\nReturn valid JSON only.",
+  "user": "Generate one realistic crypto-market event as JSON with fields `title` and `content`.\nKeep it concise, plausible, and impactful."
+}

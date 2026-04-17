@@ -18,6 +18,12 @@ class CoinRepository(BaseRepository[Coin]):
         result = await self.db.execute(select(Coin).order_by(Coin.symbol))
         return list(result.scalars().all())
 
+    async def get_by_symbol(self, symbol: str) -> Coin | None:
+        result = await self.db.execute(
+            select(Coin).where(Coin.symbol == symbol.upper())
+        )
+        return result.scalar_one_or_none()
+
 
 class LiquidityPoolRepository(BaseRepository[LiquidityPool]):
     def __init__(self, db: AsyncSession) -> None:
@@ -108,3 +114,18 @@ class ExchangeRepository(BaseRepository[Exchange]):
 
     async def create_exchange(self, exchange: Exchange) -> Exchange:
         return await self.create(exchange)
+
+    async def get_recent_for_actor(
+        self, actor_id: uuid.UUID, limit: int = 5
+    ) -> list[Exchange]:
+        result = await self.db.execute(
+            select(Exchange)
+            .where(Exchange.actor_id == actor_id)
+            .options(
+                selectinload(Exchange.from_coin),
+                selectinload(Exchange.to_coin),
+            )
+            .order_by(Exchange.created_at.desc())
+            .limit(limit)
+        )
+        return list(result.scalars().all())

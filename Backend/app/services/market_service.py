@@ -1,4 +1,5 @@
 import uuid
+from collections import deque
 from decimal import Decimal
 
 from sqlalchemy import select
@@ -19,6 +20,49 @@ from app.repositories.user_repository import UserRepository
 from app.schemas.market import BalanceItem, CoinOut, CoinRef, ExchangeOut, LiquidityPoolOut, SwapRequest, TransferOut, TransferRequest
 
 _TRADE_XP_REWARD = 10.0
+
+
+def _amm_out(
+    amount_in: Decimal,
+    reserve_in: Decimal,
+    reserve_out: Decimal,
+    fee_pct: Decimal,
+) -> tuple[Decimal, Decimal]:
+    """Constant-product AMM formula. Returns (amount_out, fee)."""
+    fee = amount_in * fee_pct
+    amount_in_net = amount_in - fee
+    amount_out = (reserve_out * amount_in_net / (reserve_in + amount_in_net)).quantize(
+        Decimal("0.00000001")
+    )
+    return amount_out, fee
+
+
+def _find_route(
+    pools: list,
+    from_id: uuid.UUID,
+    to_id: uuid.UUID,
+) -> list | None:
+    """BFS over liquidity pool graph. Returns ordered list of pools to traverse, or None."""
+    graph: dict[uuid.UUID, list] = {}
+    for pool in pools:
+        graph.setdefault(pool.coin_a_id, []).append(pool)
+        graph.setdefault(pool.coin_b_id, []).append(pool)
+
+    queue: deque = deque([(from_id, [])])
+    visited: set[uuid.UUID] = {from_id}
+
+    while queue:
+        current, path = queue.popleft()
+        for pool in graph.get(current, []):
+            next_coin = pool.coin_b_id if pool.coin_a_id == current else pool.coin_a_id
+            new_path = path + [pool]
+            if next_coin == to_id:
+                return new_path
+            if next_coin not in visited:
+                visited.add(next_coin)
+                queue.append((next_coin, new_path))
+
+    return None
 
 
 class MarketService:
@@ -98,6 +142,15 @@ class MarketService:
         if not user.actor_id:
             raise BadRequestError("User has no trading account. Please contact support.")
 
+        return await self.swap_actor(user.actor_id, request, reward_user=user)
+
+    async def swap_actor(
+        self,
+        actor_id: uuid.UUID,
+        request: SwapRequest,
+        reward_user: User | None = None,
+    ) -> ExchangeOut:
+
         # Validate coins exist
         from_coin = await self._coin_repo.get_by_id(request.from_coin_id)
         to_coin = await self._coin_repo.get_by_id(request.to_coin_id)
@@ -108,71 +161,90 @@ class MarketService:
         if from_coin.id == to_coin.id:
             raise BadRequestError("Cannot swap a coin for itself")
 
-        # Find liquidity pool
-        pool = await self._pool_repo.get_pool_for_pair(from_coin.id, to_coin.id)
-        if not pool:
-            raise NotFoundError("No liquidity pool found for this pair")
+        # Find route (direct or multi-hop) via BFS on pool graph
+        pools = await self._pool_repo.get_all_with_coins()
+        route = _find_route(pools, from_coin.id, to_coin.id)
+        if not route:
+            raise NotFoundError("No route found for this swap")
 
-        # Determine direction: is from_coin = coin_a or coin_b?
-        if pool.coin_a_id == from_coin.id:
-            reserve_in, reserve_out = pool.reserve_a, pool.reserve_b
-        else:
-            reserve_in, reserve_out = pool.reserve_b, pool.reserve_a
-
-        # AMM: x * y = k, with fee
-        amount_in = request.from_amount
-        fee = amount_in * pool.fee_pct
-        amount_in_after_fee = amount_in - fee
-
-        amount_out = reserve_out * amount_in_after_fee / (reserve_in + amount_in_after_fee)
-        amount_out = amount_out.quantize(Decimal("0.00000001"))
-
-        # Check user has enough balance
-        from_balance = await self._actor_repo.get_balance(user.actor_id, from_coin.id)
-        if not from_balance or from_balance.amount < amount_in:
+        # Check user has enough balance upfront
+        from_balance = await self._actor_repo.get_balance(actor_id, from_coin.id)
+        if not from_balance or from_balance.amount < request.from_amount:
             raise BadRequestError("Insufficient balance")
 
-        # Update pool reserves
-        if pool.coin_a_id == from_coin.id:
-            pool.reserve_a += amount_in
-            pool.reserve_b -= amount_out
-        else:
-            pool.reserve_b += amount_in
-            pool.reserve_a -= amount_out
+        # Execute route hop by hop
+        current_amount = request.from_amount
+        current_coin_id = from_coin.id
+        total_fee = Decimal("0")
+        route_coins: list[CoinRef] = [
+            CoinRef(id=from_coin.id, symbol=from_coin.symbol, name=from_coin.name)
+        ]
 
-        # Update actor balances
-        new_from = from_balance.amount - amount_in
-        await self._actor_repo.upsert_balance(user.actor_id, from_coin.id, new_from)
+        for pool in route:
+            if pool.coin_a_id == current_coin_id:
+                reserve_in, reserve_out = pool.reserve_a, pool.reserve_b
+                next_coin_id = pool.coin_b_id
+                next_coin_obj = pool.coin_b
+            else:
+                reserve_in, reserve_out = pool.reserve_b, pool.reserve_a
+                next_coin_id = pool.coin_a_id
+                next_coin_obj = pool.coin_a
 
-        to_balance = await self._actor_repo.get_balance(user.actor_id, to_coin.id)
+            amount_out, fee = _amm_out(current_amount, reserve_in, reserve_out, pool.fee_pct)
+            total_fee += fee
+
+            # Update pool reserves
+            if pool.coin_a_id == current_coin_id:
+                pool.reserve_a += current_amount
+                pool.reserve_b -= amount_out
+            else:
+                pool.reserve_b += current_amount
+                pool.reserve_a -= amount_out
+
+            current_amount = amount_out
+            current_coin_id = next_coin_id
+            route_coins.append(
+                CoinRef(id=next_coin_obj.id, symbol=next_coin_obj.symbol, name=next_coin_obj.name)
+            )
+
+        amount_out = current_amount
+
+        # Update actor balances (only from and to — intermediates stay in pools)
+        new_from = from_balance.amount - request.from_amount
+        await self._actor_repo.upsert_balance(actor_id, from_coin.id, new_from)
+
+        to_balance = await self._actor_repo.get_balance(actor_id, to_coin.id)
         new_to = (to_balance.amount if to_balance else Decimal("0")) + amount_out
-        await self._actor_repo.upsert_balance(user.actor_id, to_coin.id, new_to)
+        await self._actor_repo.upsert_balance(actor_id, to_coin.id, new_to)
 
         # Record exchange
         exchange = Exchange(
-            actor_id=user.actor_id,
+            actor_id=actor_id,
             from_coin_id=from_coin.id,
             to_coin_id=to_coin.id,
-            from_amount=amount_in,
+            from_amount=request.from_amount,
             to_amount=amount_out,
-            fee_amount=fee,
+            fee_amount=total_fee,
         )
         exchange = await self._exchange_repo.create_exchange(exchange)
 
-        # Award XP for every trade
-        xp_gained = _TRADE_XP_REWARD
-        user.xp += xp_gained
+        xp_gained = 0.0
+        if reward_user is not None:
+            # Award XP only for human users, never for autonomous agents.
+            xp_gained = _TRADE_XP_REWARD
+            reward_user.xp += xp_gained
 
-        # Award first_trade badge if applicable
-        first_trade_badge = await self._badge_repo.get_by_key("first_trade")
-        if first_trade_badge:
-            already_has = await self._badge_repo.user_has_badge(user.id, first_trade_badge.id)
-            if not already_has:
-                await self._badge_repo.award_badge(user.id, first_trade_badge.id)
-                user.xp += first_trade_badge.xp
-                xp_gained += first_trade_badge.xp
+            first_trade_badge = await self._badge_repo.get_by_key("first_trade")
+            if first_trade_badge:
+                already_has = await self._badge_repo.user_has_badge(
+                    reward_user.id, first_trade_badge.id
+                )
+                if not already_has:
+                    await self._badge_repo.award_badge(reward_user.id, first_trade_badge.id)
+                    reward_user.xp += first_trade_badge.xp
+                    xp_gained += first_trade_badge.xp
 
-        user.level = xp_to_level(user.xp)
+            reward_user.level = xp_to_level(reward_user.xp)
         await self._actor_repo.db.flush()
 
         return ExchangeOut(
@@ -184,6 +256,7 @@ class MarketService:
             fee_amount=exchange.fee_amount,
             xp_gained=xp_gained,
             created_at=exchange.created_at,
+            route=route_coins,
         )
 
     async def get_exchange_history(self, user: User, page: int, page_size: int) -> list[ExchangeOut]:

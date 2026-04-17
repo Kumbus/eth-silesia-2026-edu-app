@@ -21,10 +21,13 @@ CREATE TABLE coins (
 
 -- ── scenarios ────────────────────────────────────────────────
 CREATE TABLE scenarios (
-    id      uuid         PRIMARY KEY DEFAULT gen_random_uuid(),
-    slug    varchar(100) NOT NULL UNIQUE,
-    title   varchar(255) NOT NULL,
-    "order" integer      NOT NULL DEFAULT 0
+    id                   uuid           PRIMARY KEY DEFAULT gen_random_uuid(),
+    slug                 varchar(100)   NOT NULL UNIQUE,
+    title                varchar(255)   NOT NULL,
+    "order"              integer        NOT NULL DEFAULT 0,
+    xp_reward            float          NOT NULL DEFAULT 150.0,
+    token_reward_coin_id uuid           REFERENCES coins(id) ON DELETE SET NULL,
+    token_reward_amount  numeric(36,18)
 );
 CREATE INDEX idx_scenarios_slug ON scenarios (slug);
 
@@ -169,8 +172,7 @@ CREATE TABLE user_learning_states (
     task_passed     boolean     NOT NULL DEFAULT false,
     best_quiz_score float       NOT NULL DEFAULT 0.0,
     updated_at      timestamptz NOT NULL DEFAULT now(),
-    PRIMARY KEY (user_id, scenario_id),
-    CONSTRAINT uq_user_scenario UNIQUE (user_id, scenario_id)
+    PRIMARY KEY (user_id, scenario_id)
 );
 
 -- ── user_badges ──────────────────────────────────────────────

@@ -59,6 +59,7 @@ class ExchangeOut(BaseModel):
     fee_amount: Decimal
     xp_gained: float = 0.0
     created_at: datetime
+    route: list[CoinRef] = []  # full path: [from, ...intermediates..., to]
 
     model_config = {"from_attributes": True}
 

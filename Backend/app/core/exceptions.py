@@ -32,3 +32,8 @@ class ForbiddenError(AppException):
 class BadRequestError(AppException):
     def __init__(self, detail: str = "Bad request") -> None:
         super().__init__(status_code=status.HTTP_400_BAD_REQUEST, detail=detail)
+
+
+class ServiceUnavailableError(AppException):
+    def __init__(self, detail: str = "Service unavailable") -> None:
+        super().__init__(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=detail)
