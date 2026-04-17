@@ -76,22 +76,26 @@ The `-v` flag removes the `postgres_data` volume. The next `up` runs the full st
 
 ## Environment variables
 
-Docker Compose has sensible defaults built into `docker-compose.yml`. Override them by creating a `.env` file in the project root:
+Copy `.env.example` to `.env` in the project root and fill in the values:
 
-```env
-POSTGRES_DB=hackathon_db
-POSTGRES_USER=postgres
-POSTGRES_PASSWORD=postgres
-POSTGRES_PORT=5432
-
-SECRET_KEY=change-me-in-production
-DEBUG=false
-ENVIRONMENT=development
-ALLOWED_ORIGINS=http://localhost:3000
-
-BACKEND_PORT=8000
-FRONTEND_PORT=3000
+```bash
+cp .env.example .env
 ```
+
+| Variable | Required | Description |
+|---|---|---|
+| `POSTGRES_PASSWORD` | ✅ | Database password |
+| `SECRET_KEY` | ✅ | JWT signing key — use a long random string in production |
+| `DATABASE_URL` | ✅ | Full async DSN, e.g. `postgresql+asyncpg://postgres:pass@db:5432/hackathon_db` |
+| `ALLOWED_ORIGINS` | ✅ | Comma-separated or JSON array of allowed CORS origins |
+| `ALGORITHM` | — | JWT algorithm (default: `HS256`) |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | — | Access token TTL (default: `15`) |
+| `REFRESH_TOKEN_EXPIRE_DAYS` | — | Refresh token TTL (default: `7`) |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | — | Google OAuth — leave empty to disable |
+| `FACEBOOK_CLIENT_ID` / `FACEBOOK_CLIENT_SECRET` | — | Facebook OAuth — leave empty to disable |
+| `RATE_LIMIT_DEFAULT` | — | Global rate limit (default: `100/minute`) |
+| `RATE_LIMIT_AUTH` | — | Auth endpoints rate limit (default: `10/minute`) |
+| `PGADMIN_EMAIL` / `PGADMIN_PASSWORD` | — | pgAdmin login at `http://localhost:5050` |
 
 ---
 
