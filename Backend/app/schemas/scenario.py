@@ -83,3 +83,7 @@ class TaskCompleteResult(BaseModel):
     message: str
     xp_gained: float
     badges_earned: list[str]
+
+
+class TheoryCompleteResult(BaseModel):
+    message: str

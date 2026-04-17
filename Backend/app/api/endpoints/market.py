@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Query
 
 from app.api.deps import CurrentUserDep, MarketServiceDep
-from app.schemas.market import BalanceItem, CoinOut, ExchangeOut, LiquidityPoolOut, SwapRequest
+from app.schemas.market import BalanceItem, CoinOut, ExchangeOut, LiquidityPoolOut, SwapRequest, TransferOut, TransferRequest
 
 router = APIRouter(tags=["market"])
 
@@ -39,3 +39,12 @@ async def exchange_history(
     page_size: int = Query(20, ge=1, le=100),
 ) -> list[ExchangeOut]:
     return await service.get_exchange_history(current_user, page, page_size)
+
+
+@router.post("/transfer", response_model=TransferOut, status_code=200, summary="Transfer tokens to another wallet address")
+async def transfer(
+    body: TransferRequest,
+    current_user: CurrentUserDep,
+    service: MarketServiceDep,
+) -> TransferOut:
+    return await service.transfer(current_user, body)

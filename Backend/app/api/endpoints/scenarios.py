@@ -9,6 +9,7 @@ from app.schemas.scenario import (
     ScenarioListItem,
     TaskCompleteResult,
     TaskSlideOut,
+    TheoryCompleteResult,
     TheorySlideOut,
 )
 
@@ -40,6 +41,16 @@ async def get_theory(
 ) -> list[TheorySlideOut]:
     slides = await service.get_theory(slug)
     return [TheorySlideOut.model_validate(s) for s in slides]
+
+
+@router.post("/{slug}/theory/complete", response_model=TheoryCompleteResult, summary="Mark theory as read")
+async def complete_theory(
+    slug: str,
+    current_user: CurrentUserDep,
+    service: ScenarioServiceDep,
+) -> TheoryCompleteResult:
+    await service.complete_theory(slug, current_user.id)
+    return TheoryCompleteResult(message="Theory marked as completed")
 
 
 @router.get("/{slug}/quiz", response_model=list[QuizQuestionOut], summary="Get quiz questions (answers shuffled, correct hidden)")

@@ -1,7 +1,6 @@
 from uuid import UUID
 
 from app.core.exceptions import ConflictError, NotFoundError
-from app.core.security import hash_password
 from app.models.user import User
 from app.repositories.user_repository import UserRepository
 from app.schemas.user import UserUpdate

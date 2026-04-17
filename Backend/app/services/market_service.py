@@ -1,15 +1,24 @@
+import uuid
 from decimal import Decimal
 
+from sqlalchemy import select
+
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.models.actor import Actor, ActorCoinBalance, Exchange
+from app.core.game import xp_to_level
+from app.models.actor import Exchange
+from app.models.coin import Coin
 from app.models.user import User
+from app.repositories.badge_repository import BadgeRepository
 from app.repositories.market_repository import (
     ActorRepository,
     CoinRepository,
     ExchangeRepository,
     LiquidityPoolRepository,
 )
-from app.schemas.market import BalanceItem, CoinOut, CoinRef, ExchangeOut, LiquidityPoolOut, SwapRequest
+from app.repositories.user_repository import UserRepository
+from app.schemas.market import BalanceItem, CoinOut, CoinRef, ExchangeOut, LiquidityPoolOut, SwapRequest, TransferOut, TransferRequest
+
+_TRADE_XP_REWARD = 10.0
 
 
 class MarketService:
@@ -19,11 +28,15 @@ class MarketService:
         pool_repo: LiquidityPoolRepository,
         actor_repo: ActorRepository,
         exchange_repo: ExchangeRepository,
+        badge_repo: BadgeRepository,
+        user_repo: UserRepository,
     ) -> None:
         self._coin_repo = coin_repo
         self._pool_repo = pool_repo
         self._actor_repo = actor_repo
         self._exchange_repo = exchange_repo
+        self._badge_repo = badge_repo
+        self._user_repo = user_repo
 
     async def list_coins(self) -> list[CoinOut]:
         coins = await self._coin_repo.get_all()
@@ -146,6 +159,22 @@ class MarketService:
         )
         exchange = await self._exchange_repo.create_exchange(exchange)
 
+        # Award XP for every trade
+        xp_gained = _TRADE_XP_REWARD
+        user.xp += xp_gained
+
+        # Award first_trade badge if applicable
+        first_trade_badge = await self._badge_repo.get_by_key("first_trade")
+        if first_trade_badge:
+            already_has = await self._badge_repo.user_has_badge(user.id, first_trade_badge.id)
+            if not already_has:
+                await self._badge_repo.award_badge(user.id, first_trade_badge.id)
+                user.xp += first_trade_badge.xp
+                xp_gained += first_trade_badge.xp
+
+        user.level = xp_to_level(user.xp)
+        await self._actor_repo.db.flush()
+
         return ExchangeOut(
             id=exchange.id,
             from_coin=CoinRef(id=from_coin.id, symbol=from_coin.symbol, name=from_coin.name),
@@ -153,6 +182,7 @@ class MarketService:
             from_amount=exchange.from_amount,
             to_amount=exchange.to_amount,
             fee_amount=exchange.fee_amount,
+            xp_gained=xp_gained,
             created_at=exchange.created_at,
         )
 
@@ -173,3 +203,51 @@ class MarketService:
             )
             for ex in exchanges
         ]
+
+    async def transfer(
+        self, sender: User, request: TransferRequest
+    ) -> TransferOut:
+        if not sender.actor_id:
+            raise BadRequestError("User has no trading account.")
+        if sender.wallet_address == request.to_wallet_address:
+            raise BadRequestError("Cannot transfer to your own wallet.")
+
+        coin = await self._coin_repo.get_by_id(request.coin_id)
+        if not coin:
+            raise NotFoundError("Coin not found")
+
+        recipient = await self._user_repo.get_by_wallet_address(request.to_wallet_address)
+        if not recipient or not recipient.actor_id:
+            raise NotFoundError("Recipient wallet address not found")
+
+        from_balance = await self._actor_repo.get_balance(sender.actor_id, coin.id)
+        if not from_balance or from_balance.amount < request.amount:
+            raise BadRequestError("Insufficient balance")
+
+        await self._actor_repo.upsert_balance(sender.actor_id, coin.id, from_balance.amount - request.amount)
+
+        to_balance = await self._actor_repo.get_balance(recipient.actor_id, coin.id)
+        new_to = (to_balance.amount if to_balance else Decimal("0")) + request.amount
+        await self._actor_repo.upsert_balance(recipient.actor_id, coin.id, new_to)
+
+        return TransferOut(
+            coin=CoinRef(id=coin.id, symbol=coin.symbol, name=coin.name),
+            amount=request.amount,
+            to_wallet_address=request.to_wallet_address,
+        )
+
+    async def reward_tokens(
+        self, user: User, coin_id: uuid.UUID, amount: Decimal
+    ) -> None:
+        """Award tokens directly to a user's wallet (system reward)."""
+        if not user.actor_id:
+            return
+        result = await self._actor_repo.db.execute(
+            select(Coin).where(Coin.id == coin_id)
+        )
+        coin = result.scalar_one_or_none()
+        if not coin:
+            return
+        balance = await self._actor_repo.get_balance(user.actor_id, coin.id)
+        new_amount = (balance.amount if balance else Decimal("0")) + amount
+        await self._actor_repo.upsert_balance(user.actor_id, coin.id, new_amount)

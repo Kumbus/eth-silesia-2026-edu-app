@@ -137,10 +137,12 @@ PATCH /api/users/me
 ```json
 {
   "full_name": "Jan Kowalski",
-  "avatar_url": "https://..."
+  "avatar_url": "https://...",
+  "wallet_address": "0x..."
 }
 ```
 - Returns `200`: updated profile
+- Note: `xp` and `level` are read-only — earned through gameplay
 
 ---
 
@@ -267,6 +269,20 @@ GET /api/scenarios/{slug}/theory
 
 ---
 
+### Complete Theory
+```
+POST /api/scenarios/{slug}/theory/complete
+```
+Marks `theory_passed = true` for the authenticated user.
+
+- Auth: `Bearer <access_token>`
+- Returns `200`:
+```json
+{ "message": "Theory marked as completed" }
+```
+
+---
+
 ### Get Quiz
 ```
 GET /api/scenarios/{slug}/quiz
@@ -341,7 +357,7 @@ GET /api/scenarios/{slug}/task
 ```
 POST /api/scenarios/{slug}/task/complete
 ```
-Marks `task_passed = true`. May grant XP and badges.
+Marks `task_passed = true`. Grants XP, badges, and a token reward (0.01 ETH credited to the user's wallet).
 
 - Auth: `Bearer <access_token>`
 - Returns `200`:
@@ -425,6 +441,7 @@ Executes an AMM swap (`x * y = k`) against the matching liquidity pool. Updates 
   "from_amount": "1.500000",
   "to_amount": "2729.67",
   "fee_amount": "0.004500",
+  "xp_gained": 10.0,
   "created_at": "2026-04-09T12:00:00Z"
 }
 ```
@@ -438,6 +455,32 @@ GET /api/exchange/history
 - Auth: `Bearer <access_token>`
 - Query params: `page=1`, `page_size=20`
 - Returns `200`: paginated array of exchange objects
+
+---
+
+### Transfer Tokens
+```
+POST /api/transfer
+```
+Transfers tokens from the authenticated user's wallet to another user by wallet address.
+
+- Auth: `Bearer <access_token>`
+- Body:
+```json
+{
+  "to_wallet_address": "0xABC...",
+  "coin_id": "uuid",
+  "amount": "1.0"
+}
+```
+- Returns `200`:
+```json
+{
+  "coin": { "id": "uuid", "symbol": "ETH", "name": "Ethereum" },
+  "amount": "1.000000",
+  "to_wallet_address": "0xABC..."
+}
+```
 
 ---
 

@@ -15,14 +15,14 @@ class UserRepository(BaseRepository[User]):
         )
         return result.scalar_one_or_none()
 
-    async def get_by_google_id(self, google_id: str) -> User | None:
-        result = await self.db.execute(
-            select(User).where(User.google_id == google_id)
-        )
-        return result.scalar_one_or_none()
-
     async def email_exists(self, email: str) -> bool:
         result = await self.db.execute(
             select(User.id).where(User.email == email.lower())
         )
         return result.scalar_one_or_none() is not None
+
+    async def get_by_wallet_address(self, wallet_address: str) -> User | None:
+        result = await self.db.execute(
+            select(User).where(User.wallet_address == wallet_address)
+        )
+        return result.scalar_one_or_none()

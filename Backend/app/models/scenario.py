@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from decimal import Decimal
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -16,6 +17,11 @@ class Scenario(UUIDPrimaryKey, Base):
     slug: Mapped[str] = mapped_column(String(100), unique=True, nullable=False, index=True)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    xp_reward: Mapped[float] = mapped_column(Float, nullable=False, default=150.0)
+    token_reward_coin_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("coins.id", ondelete="SET NULL"), nullable=True
+    )
+    token_reward_amount: Mapped[Decimal | None] = mapped_column(Numeric(precision=36, scale=18), nullable=True)
 
     theory_slides: Mapped[list[TheorySlide]] = relationship(
         "TheorySlide", back_populates="scenario", cascade="all, delete-orphan", order_by="TheorySlide.order"

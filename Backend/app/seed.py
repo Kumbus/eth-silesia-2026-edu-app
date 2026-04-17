@@ -1,0 +1,263 @@
+import logging
+import uuid
+from decimal import Decimal
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.database import AsyncSessionLocal
+from app.models import (
+    Actor,
+    ActorCoinBalance,
+    Agent,
+    AgentAction,
+    Badge,
+    Coin,
+    Event,
+    Exchange,
+    LiquidityPool,
+    Scenario,
+    TaskSlide,
+    TheorySlide,
+    QuizAnswer,
+    QuizQuestion,
+    User,
+    UserBadge,
+    UserLearningState,
+)
+
+logger = logging.getLogger(__name__)
+
+# ── Fixed seed UUIDs ───────────────────────────────────────────────────────────
+
+# Scenarios
+_S_INTRO       = uuid.UUID("10000000-0000-0000-0000-000000000001")
+_S_TRANSFERS   = uuid.UUID("10000000-0000-0000-0000-000000000002")
+_S_DEFI        = uuid.UUID("10000000-0000-0000-0000-000000000003")
+
+# Coins
+_C_ETH  = uuid.UUID("20000000-0000-0000-0000-000000000001")
+_C_USDC = uuid.UUID("20000000-0000-0000-0000-000000000002")
+_C_DAI  = uuid.UUID("20000000-0000-0000-0000-000000000003")
+
+# Badges
+_B_WALLET_ROOKIE = uuid.UUID("30000000-0000-0000-0000-000000000001")
+_B_DEX_EXPLORER  = uuid.UUID("30000000-0000-0000-0000-000000000002")
+
+# Theory slides
+_TS = [uuid.UUID(f"40000000-0000-0000-0000-{i:012d}") for i in range(1, 10)]
+
+# Quiz questions
+_QQ = [uuid.UUID(f"50000000-0000-0000-0000-{i:012d}") for i in range(1, 7)]
+
+# Quiz answers
+_QA = [uuid.UUID(f"60000000-0000-0000-0000-{i:012d}") for i in range(1, 19)]
+
+# Task slides
+_TSK = [uuid.UUID(f"70000000-0000-0000-0000-{i:012d}") for i in range(1, 6)]
+
+# Dev: Actors
+_ACT1 = uuid.UUID("80000000-0000-0000-0000-000000000001")
+_ACT2 = uuid.UUID("80000000-0000-0000-0000-000000000002")
+_ACT3 = uuid.UUID("80000000-0000-0000-0000-000000000003")
+
+# Dev: Users
+_U1 = uuid.UUID("90000000-0000-0000-0000-000000000001")
+_U2 = uuid.UUID("90000000-0000-0000-0000-000000000002")
+
+# Dev: Agent
+_AG1 = uuid.UUID("a0000000-0000-0000-0000-000000000001")
+
+# Dev: Events
+_EV1 = uuid.UUID("b0000000-0000-0000-0000-000000000001")
+_EV2 = uuid.UUID("b0000000-0000-0000-0000-000000000002")
+
+# Dev: Liquidity pools
+_LP1 = uuid.UUID("c0000000-0000-0000-0000-000000000001")
+_LP2 = uuid.UUID("c0000000-0000-0000-0000-000000000002")
+_LP3 = uuid.UUID("c0000000-0000-0000-0000-000000000003")
+
+# Dev: Exchanges
+_EX1 = uuid.UUID("d0000000-0000-0000-0000-000000000001")
+_EX2 = uuid.UUID("d0000000-0000-0000-0000-000000000002")
+_EX3 = uuid.UUID("d0000000-0000-0000-0000-000000000003")
+
+# Dev: Agent actions
+_AA1 = uuid.UUID("e0000000-0000-0000-0000-000000000001")
+_AA2 = uuid.UUID("e0000000-0000-0000-0000-000000000002")
+
+
+async def seed_if_empty() -> None:
+    async with AsyncSessionLocal() as session:
+        result = await session.execute(select(Scenario).limit(1))
+        if result.scalar_one_or_none() is not None:
+            logger.info("Database already seeded, skipping")
+            return
+
+        logger.info("Seeding database with canonical and dev data...")
+        try:
+            await _seed_canonical(session)
+            await _seed_dev(session)
+            await session.commit()
+            logger.info("Database seeded successfully")
+        except Exception:
+            await session.rollback()
+            logger.exception("Failed to seed database")
+            raise
+
+
+async def _seed_canonical(session: AsyncSession) -> None:
+    # ── Scenarios ────────────────────────────────────────────────────────────
+    session.add_all([
+        Scenario(id=_S_INTRO,     slug="intro",     title="Intro",                    order=1, xp_reward=150.0, token_reward_coin_id=_C_ETH, token_reward_amount=Decimal("0.01")),
+        Scenario(id=_S_TRANSFERS, slug="transfers", title="Transfer i kryptoportfel", order=2, xp_reward=150.0, token_reward_coin_id=_C_ETH, token_reward_amount=Decimal("0.01")),
+        Scenario(id=_S_DEFI,      slug="defi",      title="DeFi",                     order=3, xp_reward=200.0, token_reward_coin_id=_C_ETH, token_reward_amount=Decimal("0.02")),
+    ])
+
+    # ── Theory slides ────────────────────────────────────────────────────────
+    session.add_all([
+        TheorySlide(id=_TS[0], scenario_id=_S_INTRO,     title="Klucz publiczny i prywatny",   content="Klucz publiczny sluzy do odbierania srodkow, a klucz prywatny daje pelna kontrole nad portfelem.", order=1),
+        TheorySlide(id=_TS[1], scenario_id=_S_INTRO,     title="Najwieksza tajemnica portfela", content="Fraza seed i klucz prywatny musza pozostac tajne, bo ich utrata oznacza utrate srodkow.",           order=2),
+        TheorySlide(id=_TS[2], scenario_id=_S_INTRO,     title="Nieodwracalnosc transakcji",    content="Transakcje blockchain nie maja opcji cofniecia, dlatego adres odbiorcy trzeba sprawdzac bardzo dokladnie.", order=3),
+        TheorySlide(id=_TS[3], scenario_id=_S_TRANSFERS, title="Adres odbiorcy",                content="Przed wykonaniem transferu porownaj poczatek i koniec adresu, aby uniknac kosztownej pomylki.",    order=1),
+        TheorySlide(id=_TS[4], scenario_id=_S_TRANSFERS, title="Oplata sieciowa",               content="Kazdy transfer zuzywa gas, dlatego saldo musi pokrywac kwote przelewu i oplaty.",                   order=2),
+        TheorySlide(id=_TS[5], scenario_id=_S_TRANSFERS, title="Historia aktywnosci",           content="Analiza historii portfela pomaga wykrywac nieudane proby wysylek i planowac kolejne kroki.",        order=3),
+        TheorySlide(id=_TS[6], scenario_id=_S_DEFI,      title="Czym jest pula plynnosci",      content="Pula plynnosci laczy dwa tokeny i pozwala na swap bez centralnego posrednika.",                     order=1),
+        TheorySlide(id=_TS[7], scenario_id=_S_DEFI,      title="Slippage i kurs",               content="Im mniejsza pula w relacji do zlecenia, tym gorszy kurs i wiekszy slippage dla uzytkownika.",      order=2),
+        TheorySlide(id=_TS[8], scenario_id=_S_DEFI,      title="Ryzyko DeFi",                   content="Swapy i protokoly DeFi wymagaja sprawdzania oplat, plynnosci oraz wiarygodnosci kontraktow.",      order=3),
+    ])
+
+    # ── Quiz questions ───────────────────────────────────────────────────────
+    session.add_all([
+        QuizQuestion(id=_QQ[0], scenario_id=_S_INTRO,     content="Komu mozesz bezpiecznie udostepnic swoj klucz prywatny?",     order=1),
+        QuizQuestion(id=_QQ[1], scenario_id=_S_INTRO,     content="Co stanie sie po wysylce srodkow na zly adres?",              order=2),
+        QuizQuestion(id=_QQ[2], scenario_id=_S_TRANSFERS, content="Co trzeba sprawdzic przed wysylka testowego przelewu?",       order=1),
+        QuizQuestion(id=_QQ[3], scenario_id=_S_TRANSFERS, content="Dlaczego historia aktywnosci portfela jest przydatna?",       order=2),
+        QuizQuestion(id=_QQ[4], scenario_id=_S_DEFI,      content="Po czym backend rozpoznaje poprawna pule dla pary tokenow?",  order=1),
+        QuizQuestion(id=_QQ[5], scenario_id=_S_DEFI,      content="Co moze zwiekszyc koszt lub pogorszyc wynik swapu?",         order=2),
+    ])
+
+    # ── Quiz answers ─────────────────────────────────────────────────────────
+    session.add_all([
+        QuizAnswer(id=_QA[0],  question_id=_QQ[0], content="Nikomu, nawet supportowi.",                            is_correct=True,  order=1, explanation="Klucz prywatny musi pozostac tajny, bo daje pelna kontrole nad srodkami."),
+        QuizAnswer(id=_QA[1],  question_id=_QQ[0], content="Kazdemu kto wysyla Ci krypto.",                        is_correct=False, order=2),
+        QuizAnswer(id=_QA[2],  question_id=_QQ[0], content="Tylko znajomym z zespolu.",                            is_correct=False, order=3),
+        QuizAnswer(id=_QA[3],  question_id=_QQ[1], content="Transakcja zostanie automatycznie cofnieta.",          is_correct=False, order=1),
+        QuizAnswer(id=_QA[4],  question_id=_QQ[1], content="Srodki przepadna bezpowrotnie.",                       is_correct=True,  order=2, explanation="Transakcje blockchain sa nieodwracalne i nie maja centrum obslugi reklamacji."),
+        QuizAnswer(id=_QA[5],  question_id=_QQ[1], content="Bank zablokuje siec i zwroci srodki.",                 is_correct=False, order=3),
+        QuizAnswer(id=_QA[6],  question_id=_QQ[2], content="Adres odbiorcy oraz dostepne saldo.",                  is_correct=True,  order=1, explanation="Najpierw potwierdz adres odbiorcy i dostepne saldo wraz z oplata."),
+        QuizAnswer(id=_QA[7],  question_id=_QQ[2], content="Kolor aplikacji portfela.",                            is_correct=False, order=2),
+        QuizAnswer(id=_QA[8],  question_id=_QQ[2], content="Tylko nazwe tokena bez kwoty.",                        is_correct=False, order=3),
+        QuizAnswer(id=_QA[9],  question_id=_QQ[3], content="Pozwala przegladac wczesniejsze operacje.",            is_correct=True,  order=1, explanation="Pozwala analizowac wykonane operacje i szybciej wykrywac bledy."),
+        QuizAnswer(id=_QA[10], question_id=_QQ[3], content="Zastepuje klucz prywatny.",                            is_correct=False, order=2),
+        QuizAnswer(id=_QA[11], question_id=_QQ[3], content="Automatycznie usuwa oplaty sieciowe.",                 is_correct=False, order=3),
+        QuizAnswer(id=_QA[12], question_id=_QQ[4], content="Po unikalnej parze tokenow w kanonicznej kolejnosci.", is_correct=True,  order=1, explanation="W MVP jedna pula jest wyznaczana po unikalnej parze coin_a_id i coin_b_id."),
+        QuizAnswer(id=_QA[13], question_id=_QQ[4], content="Po ostatnim adresie portfela uzytkownika.",            is_correct=False, order=2),
+        QuizAnswer(id=_QA[14], question_id=_QQ[4], content="Po dowolnej kolejnosci coinow bez ograniczen.",        is_correct=False, order=3),
+        QuizAnswer(id=_QA[15], question_id=_QQ[5], content="Niska plynnosc i oplata puli.",                        is_correct=True,  order=1, explanation="Niska plynnosc i oplata puli przekladaja sie na gorszy wynik wymiany."),
+        QuizAnswer(id=_QA[16], question_id=_QQ[5], content="Fakt, ze token ma ikonke.",                            is_correct=False, order=2),
+        QuizAnswer(id=_QA[17], question_id=_QQ[5], content="Sam numer bloku bez kwoty.",                           is_correct=False, order=3),
+    ])
+
+    # ── Task slides ──────────────────────────────────────────────────────────
+    session.add_all([
+        TaskSlide(id=_TSK[0], scenario_id=_S_INTRO,     title="Wyslij testowe ETH",          content="Otworz telefon, przejdz do portfela i wyslij niewielka ilosc ETH na testowy adres.",                                       order=1),
+        TaskSlide(id=_TSK[1], scenario_id=_S_TRANSFERS, title="Zweryfikuj adres odbiorcy",    content="Porownaj poczatek i koniec adresu, a potem potwierdz kwote transferu wraz z oplata.",                                     order=1),
+        TaskSlide(id=_TSK[2], scenario_id=_S_TRANSFERS, title="Przejrzyj historie aktywnosci", content="Sprawdz czy wykonany transfer pojawil sie w historii i czy saldo zostalo poprawnie zaktualizowane.",                    order=2),
+        TaskSlide(id=_TSK[3], scenario_id=_S_DEFI,      title="Wyszukaj najlepsza pule",      content="Porownaj pule ETH/USDC oraz ETH/DAI, aby zobaczyc roznice w rezerwach i oplatach.",                                      order=1),
+        TaskSlide(id=_TSK[4], scenario_id=_S_DEFI,      title="Wykonaj edukacyjny swap",      content="Zamien czesc stablecoinow na ETH i sprawdz jak zmienia sie wynik przy roznej plynnosci.",                                order=2),
+    ])
+
+    # ── Badges ───────────────────────────────────────────────────────────────
+    session.add_all([
+        Badge(id=_B_WALLET_ROOKIE, badge_key="wallet-rookie", name="Portfelowy debiut", content="Przyznawana za wykonanie pierwszej poprawnej transakcji testowej.", xp=50.0,  icon_url="https://example.com/badges/wallet-rookie.png"),
+        Badge(id=_B_DEX_EXPLORER,  badge_key="dex-explorer",  name="Odkrywca DeFi",    content="Przyznawana za ukonczenie scenariusza dotyczacego pul plynnosci i swapow.",   xp=100.0, icon_url="https://example.com/badges/dex-explorer.png"),
+    ])
+
+    # ── Coins ────────────────────────────────────────────────────────────────
+    session.add_all([
+        Coin(id=_C_ETH,  name="Ethereum",       symbol="ETH",  icon_url="https://example.com/coins/eth.png"),
+        Coin(id=_C_USDC, name="USD Coin",        symbol="USDC", icon_url="https://example.com/coins/usdc.png"),
+        Coin(id=_C_DAI,  name="Dai Stablecoin",  symbol="DAI",  icon_url="https://example.com/coins/dai.png"),
+    ])
+
+
+async def _seed_dev(session: AsyncSession) -> None:
+    # ── Actors ───────────────────────────────────────────────────────────────
+    session.add_all([
+        Actor(id=_ACT1, actor_type="user",  icon_url="https://example.com/icons/alicja.png"),
+        Actor(id=_ACT2, actor_type="user",  icon_url="https://example.com/icons/bartek.png"),
+        Actor(id=_ACT3, actor_type="agent", icon_url="https://example.com/icons/satoshi.png"),
+    ])
+
+    # ── Users ────────────────────────────────────────────────────────────────
+    session.add_all([
+        User(id=_U1, email="alicja@example.com", full_name="Alicja", wallet_address="0x1111111111111111111111111111111111111111", xp=150.0, level=2, is_active=True, is_verified=True, actor_id=_ACT1),
+        User(id=_U2, email="bartek@example.com", full_name="Bartek", wallet_address="0x2222222222222222222222222222222222222222", xp=40.0,  level=1, is_active=True, is_verified=True, actor_id=_ACT2),
+    ])
+
+    # ── Agent ────────────────────────────────────────────────────────────────
+    session.add(Agent(
+        id=_AG1,
+        agent_key="satoshi-scout",
+        name="Satoshi",
+        description="Pomocniczy agent tlumaczacy ruchy na rynku i ryzyka dla poczatkujacych.",
+        strategy_type="balanced",
+        system_prompt="Analizuj wydarzenia rynkowe, oceniaj ryzyko i proponuj proste decyzje edukacyjne.",
+        actor_id=_ACT3,
+    ))
+
+    # ── Liquidity pools ──────────────────────────────────────────────────────
+    session.add_all([
+        LiquidityPool(id=_LP1, coin_a_id=_C_ETH,  coin_b_id=_C_USDC, reserve_a=Decimal("120"),    reserve_b=Decimal("384000"), fee_pct=Decimal("0.003")),
+        LiquidityPool(id=_LP2, coin_a_id=_C_ETH,  coin_b_id=_C_DAI,  reserve_a=Decimal("100"),    reserve_b=Decimal("318000"), fee_pct=Decimal("0.003")),
+        LiquidityPool(id=_LP3, coin_a_id=_C_USDC, coin_b_id=_C_DAI,  reserve_a=Decimal("250000"), reserve_b=Decimal("249500"), fee_pct=Decimal("0.001")),
+    ])
+
+    # ── Actor coin balances ──────────────────────────────────────────────────
+    session.add_all([
+        ActorCoinBalance(actor_id=_ACT1, coin_id=_C_ETH,  amount=Decimal("0.15")),
+        ActorCoinBalance(actor_id=_ACT1, coin_id=_C_USDC, amount=Decimal("120")),
+        ActorCoinBalance(actor_id=_ACT1, coin_id=_C_DAI,  amount=Decimal("50")),
+        ActorCoinBalance(actor_id=_ACT2, coin_id=_C_ETH,  amount=Decimal("0.08")),
+        ActorCoinBalance(actor_id=_ACT2, coin_id=_C_USDC, amount=Decimal("42.5")),
+        ActorCoinBalance(actor_id=_ACT3, coin_id=_C_ETH,  amount=Decimal("12")),
+        ActorCoinBalance(actor_id=_ACT3, coin_id=_C_USDC, amount=Decimal("5000")),
+        ActorCoinBalance(actor_id=_ACT3, coin_id=_C_DAI,  amount=Decimal("3200")),
+    ])
+
+    # ── Exchanges ────────────────────────────────────────────────────────────
+    session.add_all([
+        Exchange(id=_EX1, actor_id=_ACT1, from_coin_id=_C_ETH,  to_coin_id=_C_USDC, from_amount=Decimal("0.01"), to_amount=Decimal("31.92"), fee_amount=Decimal("0.03")),
+        Exchange(id=_EX2, actor_id=_ACT2, from_coin_id=_C_USDC, to_coin_id=_C_DAI,  from_amount=Decimal("10"),   to_amount=Decimal("9.99"),  fee_amount=Decimal("0.01")),
+        Exchange(id=_EX3, actor_id=_ACT3, from_coin_id=_C_DAI,  to_coin_id=_C_ETH,  from_amount=Decimal("63.6"), to_amount=Decimal("0.02"),  fee_amount=Decimal("0.19")),
+    ])
+
+    # ── Events ───────────────────────────────────────────────────────────────
+    session.add_all([
+        Event(id=_EV1, title="Warsztaty o bezpieczenstwie portfeli", content="Na mapie pojawil sie modul przypominajacy o ochronie frazy seed i sprawdzaniu adresow.", event_type="news", severity=3.0, status="active"),
+        Event(id=_EV2, title="Wzrost aktywnosci w DeFi",             content="Uczestnicy porownuja pule plynnosci i sprawdzaja, jak oplata wplywa na wynik swapu.",   event_type="pump", severity=6.0, status="active"),
+    ])
+
+    # ── Agent actions ────────────────────────────────────────────────────────
+    session.add_all([
+        AgentAction(id=_AA1, agent_id=_AG1, event_id=_EV1, exchange_id=None,  decision_type="hold", reason="Agent przypomina, aby poczekac z dzialaniem do momentu sprawdzenia adresu i zasad bezpieczenstwa.", status="proposed"),
+        AgentAction(id=_AA2, agent_id=_AG1, event_id=None,  exchange_id=_EX3, decision_type="buy",  reason="Po analizie rezerw agent wykonuje edukacyjny swap DAI do ETH na potrzeby demonstracji.",              status="executed"),
+    ])
+
+    # ── User learning states ─────────────────────────────────────────────────
+    session.add_all([
+        UserLearningState(user_id=_U1, scenario_id=_S_INTRO,     theory_passed=True,  quiz_passed=True,  best_quiz_score=100.0, task_passed=True),
+        UserLearningState(user_id=_U1, scenario_id=_S_TRANSFERS, theory_passed=True,  quiz_passed=True,  best_quiz_score=50.0,  task_passed=False),
+        UserLearningState(user_id=_U1, scenario_id=_S_DEFI,      theory_passed=False, quiz_passed=False, best_quiz_score=0.0,   task_passed=False),
+        UserLearningState(user_id=_U2, scenario_id=_S_INTRO,     theory_passed=True,  quiz_passed=False, best_quiz_score=50.0,  task_passed=False),
+        UserLearningState(user_id=_U2, scenario_id=_S_TRANSFERS, theory_passed=False, quiz_passed=False, best_quiz_score=0.0,   task_passed=False),
+        UserLearningState(user_id=_U2, scenario_id=_S_DEFI,      theory_passed=False, quiz_passed=False, best_quiz_score=0.0,   task_passed=False),
+    ])
+
+    # ── User badges ──────────────────────────────────────────────────────────
+    session.add_all([
+        UserBadge(user_id=_U1, badge_id=_B_WALLET_ROOKIE),
+        UserBadge(user_id=_U1, badge_id=_B_DEX_EXPLORER),
+        UserBadge(user_id=_U2, badge_id=_B_WALLET_ROOKIE),
+    ])

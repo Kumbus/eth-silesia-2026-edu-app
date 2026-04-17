@@ -12,6 +12,7 @@ class UserBase(BaseModel):
 class UserUpdate(BaseModel):
     full_name: str | None = Field(None, max_length=255)
     avatar_url: str | None = Field(None, max_length=2048)
+    wallet_address: str | None = Field(None, max_length=255)
 
 
 class UserPublic(UserBase):

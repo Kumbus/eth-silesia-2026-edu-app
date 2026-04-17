@@ -100,6 +100,7 @@ def _get_scenario_service(db: DBDep) -> ScenarioService:
     return ScenarioService(
         scenario_repo=ScenarioRepository(db),
         badge_repo=BadgeRepository(db),
+        market_service=_get_market_service(db),
     )
 
 
@@ -113,6 +114,8 @@ def _get_market_service(db: DBDep) -> MarketService:
         pool_repo=LiquidityPoolRepository(db),
         actor_repo=ActorRepository(db),
         exchange_repo=ExchangeRepository(db),
+        badge_repo=BadgeRepository(db),
+        user_repo=UserRepository(db),
     )
 
 

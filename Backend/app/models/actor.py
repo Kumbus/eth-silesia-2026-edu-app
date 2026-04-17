@@ -7,7 +7,7 @@ from sqlalchemy import ForeignKey, Numeric, String
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import Base, UUIDPrimaryKey
+from app.models.base import Base, TimestampMixin, UUIDPrimaryKey
 
 
 class Actor(UUIDPrimaryKey, Base):
@@ -46,7 +46,7 @@ class ActorCoinBalance(Base):
     coin: Mapped[Coin] = relationship("Coin", back_populates="actor_balances")  # type: ignore[name-defined]
 
 
-class Exchange(UUIDPrimaryKey, Base):
+class Exchange(UUIDPrimaryKey, TimestampMixin, Base):
     __tablename__ = "exchanges"
 
     actor_id: Mapped[uuid.UUID] = mapped_column(

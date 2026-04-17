@@ -57,6 +57,19 @@ class ExchangeOut(BaseModel):
     from_amount: Decimal
     to_amount: Decimal
     fee_amount: Decimal
+    xp_gained: float = 0.0
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class TransferRequest(BaseModel):
+    to_wallet_address: str = Field(min_length=1, max_length=255)
+    coin_id: uuid.UUID
+    amount: Decimal = Field(gt=0)
+
+
+class TransferOut(BaseModel):
+    coin: CoinRef
+    amount: Decimal
+    to_wallet_address: str

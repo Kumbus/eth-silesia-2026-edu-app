@@ -1,7 +1,8 @@
 import uuid
-from decimal import Decimal
+from typing import TYPE_CHECKING
 
 from app.core.exceptions import BadRequestError, NotFoundError
+from app.core.game import xp_to_level
 from app.models.scenario import QuizQuestion, UserLearningState
 from app.models.user import User
 from app.repositories.badge_repository import BadgeRepository
@@ -15,8 +16,10 @@ from app.schemas.scenario import (
     UserProgressOut,
 )
 
+if TYPE_CHECKING:
+    from app.services.market_service import MarketService
+
 _QUIZ_PASS_THRESHOLD = 60.0  # percent
-_TASK_XP_REWARD = 150.0
 
 
 class ScenarioService:
@@ -24,9 +27,11 @@ class ScenarioService:
         self,
         scenario_repo: ScenarioRepository,
         badge_repo: BadgeRepository,
+        market_service: "MarketService | None" = None,
     ) -> None:
         self._scenario_repo = scenario_repo
         self._badge_repo = badge_repo
+        self._market_service = market_service
 
     async def list_scenarios(self, user_id: uuid.UUID) -> list[ScenarioListItem]:
         scenarios = await self._scenario_repo.get_all_ordered()
@@ -133,9 +138,10 @@ class ScenarioService:
 
         # Upsert state
         state = await self._scenario_repo.get_user_state(user_id, scenario.id) or UserLearningState(
-            user_id=user_id, scenario_id=scenario.id
+            user_id=user_id, scenario_id=scenario.id,
+            theory_passed=False, quiz_passed=False, task_passed=False, best_quiz_score=0.0,
         )
-        state.quiz_passed = passed or state.quiz_passed
+        state.quiz_passed = passed or bool(state.quiz_passed)
         state.best_quiz_score = max(state.best_quiz_score, score)
         await self._scenario_repo.upsert_user_state(state)
 
@@ -152,6 +158,20 @@ class ScenarioService:
             raise NotFoundError(f"Scenario '{slug}' not found")
         return sorted(scenario.task_slides, key=lambda s: s.order)
 
+    async def complete_theory(
+        self, slug: str, user_id: uuid.UUID
+    ) -> None:
+        scenario = await self._scenario_repo.get_by_slug(slug)
+        if not scenario:
+            raise NotFoundError(f"Scenario '{slug}' not found")
+
+        state = await self._scenario_repo.get_user_state(user_id, scenario.id) or UserLearningState(
+            user_id=user_id, scenario_id=scenario.id,
+            theory_passed=False, quiz_passed=False, task_passed=False, best_quiz_score=0.0,
+        )
+        state.theory_passed = True
+        await self._scenario_repo.upsert_user_state(state)
+
     async def complete_task(
         self, slug: str, user: User
     ) -> TaskCompleteResult:
@@ -160,7 +180,8 @@ class ScenarioService:
             raise NotFoundError(f"Scenario '{slug}' not found")
 
         state = await self._scenario_repo.get_user_state(user.id, scenario.id) or UserLearningState(
-            user_id=user.id, scenario_id=scenario.id
+            user_id=user.id, scenario_id=scenario.id,
+            theory_passed=False, quiz_passed=False, task_passed=False, best_quiz_score=0.0,
         )
 
         badges_earned: list[str] = []
@@ -168,7 +189,7 @@ class ScenarioService:
 
         if not state.task_passed:
             state.task_passed = True
-            xp_gained = _TASK_XP_REWARD
+            xp_gained = scenario.xp_reward
             user.xp += xp_gained
 
             # Award "first_task" badge if it exists
@@ -179,6 +200,13 @@ class ScenarioService:
                     await self._badge_repo.award_badge(user.id, first_task_badge.id)
                     badges_earned.append(first_task_badge.badge_key)
                     user.xp += first_task_badge.xp
+
+            user.level = xp_to_level(user.xp)
+
+            if self._market_service and scenario.token_reward_coin_id and scenario.token_reward_amount:
+                await self._market_service.reward_tokens(
+                    user, scenario.token_reward_coin_id, scenario.token_reward_amount
+                )
 
         await self._scenario_repo.upsert_user_state(state)
 
