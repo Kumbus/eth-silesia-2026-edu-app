@@ -1,0 +1,175 @@
+from decimal import Decimal
+
+from app.core.exceptions import BadRequestError, NotFoundError
+from app.models.actor import Actor, ActorCoinBalance, Exchange
+from app.models.user import User
+from app.repositories.market_repository import (
+    ActorRepository,
+    CoinRepository,
+    ExchangeRepository,
+    LiquidityPoolRepository,
+)
+from app.schemas.market import BalanceItem, CoinOut, CoinRef, ExchangeOut, LiquidityPoolOut, SwapRequest
+
+
+class MarketService:
+    def __init__(
+        self,
+        coin_repo: CoinRepository,
+        pool_repo: LiquidityPoolRepository,
+        actor_repo: ActorRepository,
+        exchange_repo: ExchangeRepository,
+    ) -> None:
+        self._coin_repo = coin_repo
+        self._pool_repo = pool_repo
+        self._actor_repo = actor_repo
+        self._exchange_repo = exchange_repo
+
+    async def list_coins(self) -> list[CoinOut]:
+        coins = await self._coin_repo.get_all()
+        pools = await self._pool_repo.get_all_with_coins()
+
+        # Build price map: coin_id → price (reserve_b / reserve_a for coin_a)
+        price_map: dict = {}
+        for pool in pools:
+            if pool.reserve_a > 0:
+                price_map[pool.coin_a_id] = pool.reserve_b / pool.reserve_a
+            if pool.reserve_b > 0:
+                price_map[pool.coin_b_id] = pool.reserve_a / pool.reserve_b
+
+        return [
+            CoinOut(
+                id=coin.id,
+                name=coin.name,
+                symbol=coin.symbol,
+                icon_url=coin.icon_url,
+                price=price_map.get(coin.id),
+            )
+            for coin in coins
+        ]
+
+    async def list_pools(self) -> list[LiquidityPoolOut]:
+        pools = await self._pool_repo.get_all_with_coins()
+        result = []
+        for pool in pools:
+            price = pool.reserve_b / pool.reserve_a if pool.reserve_a > 0 else Decimal("0")
+            result.append(
+                LiquidityPoolOut(
+                    id=pool.id,
+                    coin_a=CoinRef(id=pool.coin_a.id, symbol=pool.coin_a.symbol, name=pool.coin_a.name),
+                    coin_b=CoinRef(id=pool.coin_b.id, symbol=pool.coin_b.symbol, name=pool.coin_b.name),
+                    reserve_a=pool.reserve_a,
+                    reserve_b=pool.reserve_b,
+                    price=price,
+                    fee_pct=pool.fee_pct,
+                )
+            )
+        return result
+
+    async def get_user_balance(self, user: User) -> list[BalanceItem]:
+        if not user.actor_id:
+            return []
+        balances = await self._actor_repo.get_all_balances(user.actor_id)
+        return [
+            BalanceItem(
+                coin_id=b.coin_id,
+                symbol=b.coin.symbol,
+                name=b.coin.name,
+                amount=b.amount,
+            )
+            for b in balances
+            if b.amount > 0
+        ]
+
+    async def swap(self, user: User, request: SwapRequest) -> ExchangeOut:
+        if not user.actor_id:
+            raise BadRequestError("User has no trading account. Please contact support.")
+
+        # Validate coins exist
+        from_coin = await self._coin_repo.get_by_id(request.from_coin_id)
+        to_coin = await self._coin_repo.get_by_id(request.to_coin_id)
+        if not from_coin:
+            raise NotFoundError("Source coin not found")
+        if not to_coin:
+            raise NotFoundError("Destination coin not found")
+        if from_coin.id == to_coin.id:
+            raise BadRequestError("Cannot swap a coin for itself")
+
+        # Find liquidity pool
+        pool = await self._pool_repo.get_pool_for_pair(from_coin.id, to_coin.id)
+        if not pool:
+            raise NotFoundError("No liquidity pool found for this pair")
+
+        # Determine direction: is from_coin = coin_a or coin_b?
+        if pool.coin_a_id == from_coin.id:
+            reserve_in, reserve_out = pool.reserve_a, pool.reserve_b
+        else:
+            reserve_in, reserve_out = pool.reserve_b, pool.reserve_a
+
+        # AMM: x * y = k, with fee
+        amount_in = request.from_amount
+        fee = amount_in * pool.fee_pct
+        amount_in_after_fee = amount_in - fee
+
+        amount_out = reserve_out * amount_in_after_fee / (reserve_in + amount_in_after_fee)
+        amount_out = amount_out.quantize(Decimal("0.00000001"))
+
+        # Check user has enough balance
+        from_balance = await self._actor_repo.get_balance(user.actor_id, from_coin.id)
+        if not from_balance or from_balance.amount < amount_in:
+            raise BadRequestError("Insufficient balance")
+
+        # Update pool reserves
+        if pool.coin_a_id == from_coin.id:
+            pool.reserve_a += amount_in
+            pool.reserve_b -= amount_out
+        else:
+            pool.reserve_b += amount_in
+            pool.reserve_a -= amount_out
+
+        # Update actor balances
+        new_from = from_balance.amount - amount_in
+        await self._actor_repo.upsert_balance(user.actor_id, from_coin.id, new_from)
+
+        to_balance = await self._actor_repo.get_balance(user.actor_id, to_coin.id)
+        new_to = (to_balance.amount if to_balance else Decimal("0")) + amount_out
+        await self._actor_repo.upsert_balance(user.actor_id, to_coin.id, new_to)
+
+        # Record exchange
+        exchange = Exchange(
+            actor_id=user.actor_id,
+            from_coin_id=from_coin.id,
+            to_coin_id=to_coin.id,
+            from_amount=amount_in,
+            to_amount=amount_out,
+            fee_amount=fee,
+        )
+        exchange = await self._exchange_repo.create_exchange(exchange)
+
+        return ExchangeOut(
+            id=exchange.id,
+            from_coin=CoinRef(id=from_coin.id, symbol=from_coin.symbol, name=from_coin.name),
+            to_coin=CoinRef(id=to_coin.id, symbol=to_coin.symbol, name=to_coin.name),
+            from_amount=exchange.from_amount,
+            to_amount=exchange.to_amount,
+            fee_amount=exchange.fee_amount,
+            created_at=exchange.created_at,
+        )
+
+    async def get_exchange_history(self, user: User, page: int, page_size: int) -> list[ExchangeOut]:
+        if not user.actor_id:
+            return []
+        offset = (page - 1) * page_size
+        exchanges = await self._exchange_repo.get_by_actor(user.actor_id, offset=offset, limit=page_size)
+        return [
+            ExchangeOut(
+                id=ex.id,
+                from_coin=CoinRef(id=ex.from_coin.id, symbol=ex.from_coin.symbol, name=ex.from_coin.name),
+                to_coin=CoinRef(id=ex.to_coin.id, symbol=ex.to_coin.symbol, name=ex.to_coin.name),
+                from_amount=ex.from_amount,
+                to_amount=ex.to_amount,
+                fee_amount=ex.fee_amount,
+                created_at=ex.created_at,
+            )
+            for ex in exchanges
+        ]
