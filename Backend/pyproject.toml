@@ -20,6 +20,9 @@ dependencies = [
     "slowapi>=0.1.9",
 ]
 
+[project.scripts]
+event-agent-evals = "app.evals.pipeline:main"
+
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0.0",

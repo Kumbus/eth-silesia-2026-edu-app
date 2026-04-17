@@ -12,6 +12,7 @@ node_modules
 
 # testing
 coverage
+Backend/eval_runs/
 
 # next.js
 .next/
