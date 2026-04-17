@@ -1,0 +1,2 @@
+-- Intentionally empty.
+-- Use this file with DB_DEV_SEED_PATH to initialize only schema + reference content.
