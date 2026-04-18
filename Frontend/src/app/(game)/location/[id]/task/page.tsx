@@ -77,8 +77,9 @@ export default function TaskPage({ params }: TaskPageProps) {
 				unlockNextLevel();
 
 				// Dla modułu 3 (DEX), SmartphoneModal wyświetla swój dedykowany, bogatszy dialog.
-				// Nie chcemy pokazywać dwóch naraz (flicker).
-				if (scenarioOrder !== 3) {
+				// Nie chcemy pokazywać dwóch naraz (flicker). 
+				// Czekamy aż scenarioOrder się załaduje, żeby mieć pewność.
+				if (scenarioOrder !== null && scenarioOrder !== 3) {
 					showDialog(
 						[
 							'Niesamowite! Udało ci się ukończyć zadanie!',
