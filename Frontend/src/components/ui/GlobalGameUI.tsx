@@ -13,6 +13,7 @@ import { Trophy } from 'lucide-react';
 import { fetchApi } from '@/lib/api';
 import { Award, ChevronDown } from 'lucide-react';
 import IconWrapper from '@/components/ui/IconWrapper';
+import NumberDisplay from '@/components/ui/NumberDisplay';
 
 interface UserBadge {
   id: string;
@@ -173,7 +174,7 @@ export default function GlobalGameUI() {
                     <Star size={14} className='fill-amber-500' /> {xp} XP
                   </span>
                   <span className='flex items-center gap-1 text-sm font-bold text-white'>
-                    <DollarSign size={14} className='text-emerald-500' /> {balance.toLocaleString()}
+                    <DollarSign size={14} className='text-emerald-500' /> <NumberDisplay value={balance} />
                   </span>
                 </div>
               </div>

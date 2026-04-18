@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { useSmartphoneStore } from '@/store/useSmartphoneStore';
 import { useDialogStore } from '@/store/useDialogStore';
@@ -14,7 +14,14 @@ export default function SmartphoneModal() {
 	const { showDialog } = useDialogStore();
 	const [dexFullscreen, setDexFullscreen] = useState(false);
 
-	if (!isOpen && !dexFullscreen) return null;
+	// Local mount/visibility states for animation
+	const [mounted, setMounted] = useState(false);
+	const [visible, setVisible] = useState(false);
+
+	const [dexMounted, setDexMounted] = useState(false);
+	const [dexVisible, setDexVisible] = useState(false);
+
+	if (!mounted && !dexMounted) return null;
 
 	const handleDexTaskComplete = () => {
 		const store = useSmartphoneStore.getState();
@@ -31,42 +38,79 @@ export default function SmartphoneModal() {
 		setTimeout(() => {
 			showDialog(
 				isAlreadyInFullscreen ? [
-					'🎉 Niesamowite! Właśnie wykonałeś swój pierwszy swap na profesjonalnym terminalu!',
-					'Twoje zadanie w module 3 zostało zaliczone.',
-					'Możesz teraz swobodnie handlować, śledzić wykresy i budować swój kapitał.',
-					'Wróć na mapę, aby odebrać nagrody i przejść do kolejnych wyzwań.'
+					'🎉 Amazing! You just performed your first swap on the professional terminal!',
+					'Your Module 3 task has been completed.',
+					'You can now freely trade, view charts and grow your portfolio.',
+					'Return to the map to collect rewards and continue to the next challenges.'
 				] : [
-					'🎉 Gratulacje! Dokonałeś swojego pierwszego swapu!',
-					'Właśnie odblokowałeś pełnowymiarową giełdę EthDEX.',
-					'Możesz teraz korzystać z profesjonalnego interfejsu — wykresów, aktualności i płynnego handlu.',
-					'Aby wejść na giełdę, kliknij przycisk "Giełda" w prawym górnym rogu aplikacji DEX.'
+					'🎉 Congratulations! You completed your first swap!',
+					'You have unlocked the full-size EthDEX exchange.',
+					'You can now use the professional interface — charts, news and smooth trading.',
+					'To open the exchange, click the "Exchange" button in the top-right corner of the DEX app.'
 				],
 				'ETH Syrenka'
 			);
 		}, 500);
 	};
 
+	// Manage phone modal mount/visibility
+	useEffect(() => {
+		if (isOpen) {
+			setMounted(true);
+			setTimeout(() => setVisible(true), 10);
+		} else {
+			setVisible(false);
+			setTimeout(() => setMounted(false), 300);
+		}
+	}, [isOpen]);
+
+	// Manage fullscreen dex mount/visibility
+	useEffect(() => {
+		if (dexFullscreen) {
+			setDexMounted(true);
+			setTimeout(() => setDexVisible(true), 10);
+		} else {
+			setDexVisible(false);
+			setTimeout(() => setDexMounted(false), 300);
+		}
+	}, [dexFullscreen]);
+
+	const handleOpenFullscreen = () => {
+		if (!dexUnlocked) return;
+		closePhone();
+		setDexFullscreen(true);
+	};
+
+	const handleCloseFullscreen = () => {
+		setDexVisible(false);
+		setTimeout(() => {
+			setDexMounted(false);
+			setDexFullscreen(false);
+			openApp('DEX');
+		}, 300);
+	};
+
 	return (
 		<>
 			{/* Fullscreen DEX (renders outside phone modal) */}
-			{dexFullscreen && (
-				<FullscreenDEX 
-					onClose={() => {
-						setDexFullscreen(false);
-						openApp('DEX');
-					}} 
-					onSwapSuccess={handleDexTaskComplete}
-				/>
+			{dexMounted && (
+				<div className={`fixed left-0 right-0 bottom-0 m-auto w-full z-[200] transition-transform duration-300 ${dexVisible ? 'translate-y-0' : 'translate-y-full'}`}>
+					<FullscreenDEX 
+						onClose={handleCloseFullscreen}
+						onSwapSuccess={handleDexTaskComplete}
+					/>
+				</div>
 			)}
 
-			{isOpen && (
-				<div className='fixed inset-0 bg-slate-900/80 backdrop-blur-md z-[100] flex items-center justify-center p-4 animate-in fade-in duration-200'>
-					<div className='relative animate-in zoom-in-95 duration-300'>
+			{mounted && (
+				<div className={`fixed inset-0 bg-slate-900/80 backdrop-blur-md z-[100] flex items-center justify-center p-4 transition-opacity duration-300 ${visible ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+					<div className={`relative transition-transform duration-300 ${visible ? 'translate-y-0' : 'translate-y-full'}`}>
+
 						{/* Przycisk zamknięcia urządzenia (Zewnętrzny) */}
 						<button
 							onClick={closePhone}
 							className='absolute -top-12 right-0 text-white hover:text-red-400 font-bold flex items-center gap-2 transition-colors'>
-							<X size={20} /> Odłóż telefon
+							<X size={20} /> Close phone
 						</button>
 
 						{/* OBUDOWA TELEFONU */}
@@ -82,12 +126,7 @@ export default function SmartphoneModal() {
 								{currentApp === 'CryptoWallet' && <WalletApp />}
 								{currentApp === 'DEX' && (
 									<MobileDEX
-										onOpenFullscreen={() => {
-											if (dexUnlocked) {
-												closePhone();
-												setDexFullscreen(true);
-											}
-										}}
+										onOpenFullscreen={handleOpenFullscreen}
 										onTaskComplete={handleDexTaskComplete}
 									/>
 								)}
@@ -97,7 +136,7 @@ export default function SmartphoneModal() {
 									<div
 										className='absolute bottom-1 left-0 right-0 h-8 flex justify-center items-end pb-2 cursor-pointer z-50'
 										onClick={goHome}
-										title='Wróć do ekranu głównego'>
+										title='Return to home screen'>
 										<div className='w-1/3 h-1.5 bg-black/50 hover:bg-black rounded-full transition-colors'></div>
 									</div>
 								)}

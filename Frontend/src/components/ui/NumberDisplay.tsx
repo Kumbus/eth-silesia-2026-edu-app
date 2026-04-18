@@ -51,7 +51,7 @@ export default function NumberDisplay({
   if (shorten) {
     const s = shortenNumber(n);
     if (s) {
-      const decimals = abs >= largeThreshold ? maxDecimalsLarge : Math.max(0, Math.min(maxDecimalsSmall, maxDecimalsLarge));
+      const decimals = abs >= largeThreshold ? maxDecimalsLarge : maxDecimalsSmall;
       const formatted = s.num.toFixed(decimals).replace(/\.0+$/, '');
       return <>{prefix}{formatted}{s.suffix}{suffix}</>;
     }
@@ -68,19 +68,14 @@ export default function NumberDisplay({
     return <>{prefix}{n.toLocaleString(undefined, opts)}{suffix}</>;
   }
 
-  // Use fixed representation then split trailing zeros into sup showing count
+  // Use fixed representation then split trailing zeros and drop them (no superscript)
   const full = n.toFixed(decimals);
-  // Remove thousand separators for splitting
   const [intPart, decPart] = full.split('.');
   if (!decPart || decPart.replace(/0/g, '') === '') {
-    // no meaningful decimal digits
     return <>{prefix}{Number(intPart).toLocaleString()}{suffix}</>;
   }
-  // Trim trailing zeros from decimal part for visible portion
-  let visibleDec = decPart.replace(/0+$/, '');
-  const trailingZeros = decPart.slice(visibleDec.length);
+  const visibleDec = decPart.replace(/0+$/, '');
   const visible = visibleDec ? `${Number(intPart).toLocaleString()}.${visibleDec}` : Number(intPart).toLocaleString();
 
-  // Show count of trailing zeros in superscript (e.g. 3 -> ^3) instead of literal zeros
-  return <>{prefix}{visible}{trailingZeros ? <sup style={{ fontVariantNumeric: 'tabular-nums' }}>{String(trailingZeros.length)}</sup> : null}{suffix}</>;
+  return <>{prefix}{visible}{suffix}</>;
 }

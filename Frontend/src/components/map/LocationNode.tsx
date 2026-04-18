@@ -18,7 +18,7 @@ export const LocationNode = ({
 
   const NodeContent = (
     <div
-      className="absolute group transform -translate-x-1/2 -translate-y-1/2 z-30"
+      className="absolute group transform -translate-x-1/2 -translate-y-1/2 z-[9999]"
       style={{ left: `${location.x}%`, top: `${location.y}%` }}
       title={location.name}
     >
@@ -37,7 +37,7 @@ export const LocationNode = ({
       )}
 
       <div
-        className={`${!isUnlocked ? 'bg-gray-400 border-gray-600 opacity-80 cursor-not-allowed' : isCurrent ? 'bg-yellow-400 border-white animate-bounce hover:scale-110 shadow-[0_0_20px_rgba(250,204,21,0.8)] cursor-pointer' : 'bg-red-500 border-white hover:scale-125 hover:bg-red-400 cursor-pointer'} rounded-full border-4 flex items-center justify-center transition-transform duration-200 z-20 w-[8vh] h-[8vh]`}
+        className={`${!isUnlocked ? 'bg-gray-400 border-gray-600 opacity-80 cursor-not-allowed' : isCurrent ? 'bg-yellow-400 border-white animate-bounce hover:scale-110 shadow-[0_0_20px_rgba(250,204,21,0.8)] cursor-pointer' : 'bg-red-500 border-white hover:scale-125 hover:bg-red-400 cursor-pointer'} rounded-full border-4 flex items-center justify-center transition-transform duration-200 z-[10000] w-[8vh] h-[8vh] pointer-events-auto`}
       >
         {!isUnlocked && <Lock className="w-3/5 h-3/5 text-gray-700" />}
         {isCurrent && <Play className="w-3/5 h-3/5 text-black ml-1" />}

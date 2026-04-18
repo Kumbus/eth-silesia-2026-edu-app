@@ -21,7 +21,7 @@ export default async function LocationStartPage({ params }: LocationPageProps) {
   };
 
   try {
-    const res = await fetch(`http://backend:8000/api/scenarios/${id}`, {
+    const res = await fetch(`http://localhost:8000/api/scenarios/${id}`, {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
       cache: 'no-store', // ensures data is fresh
     });

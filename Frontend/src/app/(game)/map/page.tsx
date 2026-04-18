@@ -64,8 +64,8 @@ export default function MapPage() {
         <div className='relative  w-full h-[100vh] border-white bg-[#95c85f] hide-scrollbar'>
 
           <div className='flex items-center justify-center h-[100vh] w-full'>
-            <div id="main-map" className='relative inline-block'>
-              <img src="/images/map.jpg" alt="Mapa" className='block h-[100vh] w-auto' />
+            <div id="main-map" className='relative inline-block z-0'>
+              <img src="/images/map.jpg" alt="Mapa" className='block h-[100vh] w-auto z-0' />
 
               {scenarios.map((scenario, index) => {
                 const isUnlocked = !scenario.is_locked;

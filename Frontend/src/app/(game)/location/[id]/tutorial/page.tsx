@@ -119,9 +119,9 @@ export default function TutorialPage({ params }: { params: Promise<{ id: string 
   const isLastStep = currentStepIndex === tutorialSteps.length - 1;
 
   return (
-    <div className='flex-1 flex flex-col items-center justify-start p-6 overflow-y-auto pb-24 relative'>
+    <div className='flex-1 flex flex-col items-center justify-center p-6 overflow-y-auto pb-24 relative'>
       <LocationBackground slug={slug} />
-      <div className='max-w-3xl w-full mt-4 sm:mt-8 space-y-6 '>
+      <div className='max-w-3xl w-full mt-4 space-y-6 '>
 
         {alreadyPassed && (
           <div className="bg-blue-100 text-blue-800 p-4 rounded-xl font-medium flex items-center gap-3 border-2 border-blue-200 animate-in fade-in duration-300">
@@ -131,19 +131,19 @@ export default function TutorialPage({ params }: { params: Promise<{ id: string 
         )}
 
         {/* Pasek Postępu Głównego (Teoria) */}
-        <div className='w-full bg-slate-200 h-3 rounded-full overflow-hidden mb-8'>
+        {/* <div className='w-full bg-slate-200 h-3 rounded-full overflow-hidden mb-8'>
           <div
             className='bg-blue-500 h-full rounded-full transition-all duration-500'
             style={{
               width: `${((currentStepIndex + 1) / tutorialSteps.length) * 100}%`,
             }}></div>
-        </div>
+        </div> */}
 
         <div className='max-w-3xl w-full mt-4 sm:mt-8 space-y-6 relative z-20'>
           {/* Pasek Postępu Głównego (Teoria) */}
-          <div className='w-full bg-slate-200 h-3 rounded-full overflow-hidden mb-8'>
+          {/*<div className='w-full bg-slate-200 h-3 rounded-full overflow-hidden mb-8'>
             <div className='bg-blue-500 w-1/3 h-full rounded-full transition-all duration-500'></div>
-          </div>
+          </div>*/}
 
           {/* Kontener na treść (stylizowany na notatnik/książkę) */}
           <Modal className='p-8 md:p-12 min-h-[400px] flex flex-col relative animate-in fade-in zoom-in-95 duration-300'>
@@ -151,23 +151,23 @@ export default function TutorialPage({ params }: { params: Promise<{ id: string 
 
             <div className='flex items-center gap-3 text-blue-500 mb-6 border-slate-100 pb-4'>
               <img src='/images/icons/book.svg' alt='book' className='w-6 h-6' />
-              <span className='font-bold uppercase tracking-wider text-sm  text-white'>
+              <span className='font-bold uppercase tracking-wider text-lg  text-white'>
                 Strona {currentStepIndex + 1} z {tutorialSteps.length}
               </span>
             </div>
 
-            <div className='text-black prose prose-slate max-w-none flex-1'>
+            <div className='text-white text-2xl font-bold prose prose-slate max-w-none flex-1'>
               {currentStep.content}
             </div>
 
             {/* Nawigacja Dolna w tutorialu */}
-            <div className='mt-12 pt-6 border-t-2 border-slate-100 flex items-center justify-between'>
+            <div className='mt-12 pt-6 flex items-center justify-between'>
               <button
                 onClick={prevStep}
                 disabled={currentStepIndex === 0}
-                className={`flex items-center gap-2 px-6 py-3 rounded-xl font-bold transition-all ${currentStepIndex === 0
+                className={`flex items-center cursor-pointer gap-2 text-lg px-6 py-3 rounded-xl font-bold transition-all ${currentStepIndex === 0
                   ? 'opacity-0 pointer-events-none'
-                  : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
+                  : 'hover:bg-slate-200 text-white  border-white border-2'
                   }`}>
                 <ArrowLeft size={20} /> Wstecz
               </button>
@@ -175,14 +175,14 @@ export default function TutorialPage({ params }: { params: Promise<{ id: string 
               {!isLastStep ? (
                 <button
                   onClick={nextStep}
-                  className='flex items-center gap-2 bg-blue-100 hover:bg-blue-200 text-blue-700 px-8 py-3 rounded-xl font-bold transition-all shadow-[0_4px_0_rgb(191,219,254)] active:translate-y-1 active:shadow-none'>
+                  className='flex cursor-pointer text-lg items-center gap-2 bg-blue-100 hover:bg-blue-200 text-blue-700 px-8 py-3 rounded-xl font-bold transition-all active:translate-y-1 active:shadow-none'>
                   Następna strona <ArrowRight size={20} />
                 </button>
               ) : (
                 <button
                   onClick={finishTutorial}
                   disabled={isFinishing}
-                  className={`flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-white px-8 py-3 rounded-xl font-bold transition-all shadow-[0_4px_0_rgb(30,41,59)] ${isFinishing
+                  className={`flex items-center text-lg cursor-pointer gap-2 bg-white  text-black px-8 py-3 rounded-xl font-bold transition-all ${isFinishing
                     ? 'opacity-70 cursor-wait'
                     : 'active:translate-y-1 active:shadow-none animate-bounce'
                     }`}>

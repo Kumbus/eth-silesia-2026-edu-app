@@ -13,6 +13,7 @@ import { useEffect, useState, useMemo } from 'react';
 import Cookies from 'js-cookie';
 import { useBalances } from '@/hooks/useBalances';
 import { useCoinList } from '@/hooks/useCoinList';
+import NumberDisplay from '@/components/ui/NumberDisplay';
 
 export default function WalletApp() {
 	const [view, setView] = useState<'home' | 'send'>('home');
@@ -124,10 +125,10 @@ export default function WalletApp() {
 							Konto 1 <span className='text-orange-400'>0x71...3fA2</span>
 						</div>
 						<h1 className='text-4xl font-light mb-1'>
-							{ethBalance.toLocaleString(undefined, { maximumFractionDigits: 6 })} <span className='text-xl font-bold text-slate-400'>ETH</span>
+							<NumberDisplay value={ethBalance} /> <span className='text-xl font-bold text-slate-400'>ETH</span>
 						</h1>
 						<p className='text-slate-500 font-medium mb-6'>
-							$ {ethUsdValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
+							<NumberDisplay value={ethUsdValue} prefix="$" minFractionDigits={2} maxFractionDigits={2} /> USD
 						</p>
 
 						{/* Moduł 1 – informacja że trwa zaliczanie */}
@@ -191,10 +192,10 @@ export default function WalletApp() {
 										</div>
 										<div>
 											<p className='font-bold text-sm text-slate-700'>{coin.name}</p>
-											<p className='text-xs text-slate-500'>{amount.toLocaleString(undefined, { maximumFractionDigits: 6 })} {coin.symbol}</p>
+											<p className='text-xs text-slate-500'><NumberDisplay value={amount} /> {coin.symbol}</p>
 										</div>
 									</div>
-									<p className='font-bold text-sm text-slate-700'>$ {usdVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+									<p className='font-bold text-sm text-slate-700'><NumberDisplay value={usdVal} prefix="$" minFractionDigits={2} maxFractionDigits={2} /></p>
 								</div>
 							);
 						})}
