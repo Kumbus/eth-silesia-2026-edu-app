@@ -197,6 +197,7 @@ CREATE TABLE events (
     event_type varchar(50)  NOT NULL,
     severity   float        NOT NULL DEFAULT 5.0,
     status     varchar(50)  NOT NULL DEFAULT 'active',
+    topic      varchar(100),
     is_follow_up    boolean NOT NULL DEFAULT false,
     anchor_event_id uuid
         CONSTRAINT fk_events_anchor_event_id REFERENCES events(id) ON DELETE SET NULL,

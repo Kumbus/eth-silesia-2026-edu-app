@@ -29,6 +29,7 @@ class Event(UUIDPrimaryKey, TimestampMixin, Base):
     event_type: Mapped[str] = mapped_column(String(50), nullable=False)
     severity: Mapped[float] = mapped_column(Float, nullable=False, default=5.0)
     status: Mapped[str] = mapped_column(String(50), nullable=False, default="active")
+    topic: Mapped[str | None] = mapped_column(String(100), nullable=True)
     is_follow_up: Mapped[bool] = mapped_column(
         Boolean,
         nullable=False,
