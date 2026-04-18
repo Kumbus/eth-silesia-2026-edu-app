@@ -6,37 +6,34 @@ import GlobalMapBackground from '@/components/shared/GlobalMapBackground';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 
 const geistSans = Geist({
-	variable: '--font-geist-sans',
-	subsets: ['latin'],
+  variable: '--font-geist-sans',
+  subsets: ['latin'],
 });
 
 const geistMono = Geist_Mono({
-	variable: '--font-geist-mono',
-	subsets: ['latin'],
+  variable: '--font-geist-mono',
+  subsets: ['latin'],
 });
 
 export const metadata: Metadata = {
-	title: 'Hackathon 2026',
-	description: 'Hackathon 2026',
+  title: 'Hackathon 2026',
+  description: 'Hackathon 2026',
 };
 
 export default function RootLayout({
-	children,
+  children,
 }: Readonly<{
-	children: React.ReactNode;
+  children: React.ReactNode;
 }>) {
-	return (
-		<html
-			lang='en'
-			className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-			<body className='min-h-full flex flex-col'>
-				<GlobalMapBackground />
-				
-				<GlobalGameUI />
-				<GoogleOAuthProvider clientId='998833154558-q7vgob2ci6b4u3cbtu1p67r8qu6l5shm.apps.googleusercontent.com'>
-					{children}
-				</GoogleOAuthProvider>
-			</body>
-		</html>
-	);
+  return (
+    <html
+      lang='en'
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+      <body className='min-h-full flex flex-col'>
+        <GoogleOAuthProvider clientId='998833154558-q7vgob2ci6b4u3cbtu1p67r8qu6l5shm.apps.googleusercontent.com'>
+          {children}
+        </GoogleOAuthProvider>
+      </body>
+    </html>
+  );
 }
