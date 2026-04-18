@@ -26,6 +26,7 @@ from app.models import (
     UserBadge,
     UserLearningState,
 )
+from app.models.season import Season, SeasonUserSnapshot
 from app.services.agent_personas import ACTIVE_AGENT_PERSONAS
 
 logger = logging.getLogger(__name__)
@@ -44,8 +45,9 @@ _C_DAI  = uuid.UUID("20000000-0000-0000-0000-000000000003")
 _C_SOL  = uuid.UUID("20000000-0000-0000-0000-000000000004")
 
 # Badges
-_B_WALLET_ROOKIE = uuid.UUID("30000000-0000-0000-0000-000000000001")
-_B_DEX_EXPLORER  = uuid.UUID("30000000-0000-0000-0000-000000000002")
+_B_WALLET_ROOKIE    = uuid.UUID("30000000-0000-0000-0000-000000000001")
+_B_DEX_EXPLORER     = uuid.UUID("30000000-0000-0000-0000-000000000002")
+_B_SEASON_CHAMPION  = uuid.UUID("30000000-0000-0000-0000-000000000003")
 
 # Theory slides
 _TS = [uuid.UUID(f"40000000-0000-0000-0000-{i:012d}") for i in range(1, 10)]
@@ -94,6 +96,11 @@ _AG10 = uuid.UUID("a0000000-0000-0000-0000-000000000010")
 _EV1 = uuid.UUID("00000000-0000-4000-8000-000000000001")
 _EV2 = uuid.UUID("00000000-0000-4000-8000-000000000002")
 _EV3 = uuid.UUID("00000000-0000-4000-8000-000000000003")
+
+# Dev: Season
+_SEASON_PAST1 = uuid.UUID("b0000000-0000-0000-0000-000000000011")  # 2026-03-31
+_SEASON_PAST2 = uuid.UUID("b0000000-0000-0000-0000-000000000012")  # 2026-04-07
+_SEASON1      = uuid.UUID("b0000000-0000-0000-0000-000000000001")  # 2026-04-14 (current)
 
 # Dev: Liquidity pools
 _LP1 = uuid.UUID("c0000000-0000-0000-0000-000000000001")
@@ -149,8 +156,9 @@ async def seed_if_empty() -> None:
 async def _seed_canonical(session: AsyncSession) -> None:
     # ── Badges ───────────────────────────────────────────────────────────────
     session.add_all([
-        Badge(id=_B_WALLET_ROOKIE, badge_key="wallet-rookie", name="Portfelowy debiut", content="Przyznawana za wykonanie pierwszej poprawnej transakcji testowej.", xp=50.0,  icon_url="https://example.com/badges/wallet-rookie.png"),
-        Badge(id=_B_DEX_EXPLORER,  badge_key="dex-explorer",  name="Odkrywca DeFi",    content="Przyznawana za ukonczenie scenariusza dotyczacego pul plynnosci i swapow.",   xp=100.0, icon_url="https://example.com/badges/dex-explorer.png"),
+        Badge(id=_B_WALLET_ROOKIE,   badge_key="wallet-rookie",    name="Portfelowy debiut", content="Przyznawana za wykonanie pierwszej poprawnej transakcji testowej.", xp=50.0,  icon_url="https://example.com/badges/wallet-rookie.png"),
+        Badge(id=_B_DEX_EXPLORER,    badge_key="dex-explorer",     name="Odkrywca DeFi",    content="Przyznawana za ukonczenie scenariusza dotyczacego pul plynnosci i swapow.",   xp=100.0, icon_url="https://example.com/badges/dex-explorer.png"),
+        Badge(id=_B_SEASON_CHAMPION, badge_key="season-champion",  name="Mistrz Sezonu",    content="Przyznawana zwyciezcy cotygodniowego sezonu tradingowego.",                  xp=200.0, icon_url="https://example.com/badges/season-champion.png"),
     ])
 
     # ── Coins ────────────────────────────────────────────────────────────────
@@ -436,5 +444,69 @@ async def _seed_dev(session: AsyncSession) -> None:
     session.add_all([
         UserBadge(user_id=_U1, badge_id=_B_WALLET_ROOKIE),
         UserBadge(user_id=_U1, badge_id=_B_DEX_EXPLORER),
+        UserBadge(user_id=_U1, badge_id=_B_SEASON_CHAMPION),
         UserBadge(user_id=_U2, badge_id=_B_WALLET_ROOKIE),
+    ])
+
+    # ── Current season + start-of-week snapshots ─────────────────────────────
+    # Prices: ETH=3000 USDC (pool 2400000/800), SOL=150 USDC (pool 2700000/18000)
+    # Alicja (ACT1): 0.15 ETH + 120 USDC = 570 USDC current
+    # Bartek (ACT2): 0.08 ETH + 42.5 USDC = 282.5 USDC current
+    # Chain: S1 start→end=S2 start→end=S3(current) start
+    #   S1 (2026-03-31): Alicja 450→480 (+30), Bartek 230→240 (+10)
+    #   S2 (2026-04-07): Alicja 480→520 (+40), Bartek 240→250 (+10)
+    #   S3 (2026-04-14): Alicja 520→...,  Bartek 250→... (live)
+    _week1 = datetime(2026, 3, 31, 0, 0, tzinfo=UTC)
+    _week2 = datetime(2026, 4,  7, 0, 0, tzinfo=UTC)
+    _week3 = datetime(2026, 4, 14, 0, 0, tzinfo=UTC)
+    session.add_all([
+        Season(
+            id=_SEASON_PAST1,
+            starts_at=_week1,
+            ends_at=_week2,
+            is_current=False,
+            xp_reward_1st=1000.0,
+            xp_reward_2nd=500.0,
+            xp_reward_3rd=250.0,
+            badge_id=_B_SEASON_CHAMPION,
+            finalized_at=_week2,
+        ),
+        Season(
+            id=_SEASON_PAST2,
+            starts_at=_week2,
+            ends_at=_week3,
+            is_current=False,
+            xp_reward_1st=1000.0,
+            xp_reward_2nd=500.0,
+            xp_reward_3rd=250.0,
+            badge_id=_B_SEASON_CHAMPION,
+            finalized_at=_week3,
+        ),
+        Season(
+            id=_SEASON1,
+            starts_at=_week3,
+            ends_at=datetime(2026, 4, 21, 0, 0, tzinfo=UTC),
+            is_current=True,
+            xp_reward_1st=1000.0,
+            xp_reward_2nd=500.0,
+            xp_reward_3rd=250.0,
+            badge_id=_B_SEASON_CHAMPION,
+        ),
+    ])
+    session.add_all([
+        # Season 1 (2026-03-31): start snapshots
+        SeasonUserSnapshot(season_id=_SEASON_PAST1, user_id=_U1, snapshot_type="start", portfolio_usdc=Decimal("450")),
+        SeasonUserSnapshot(season_id=_SEASON_PAST1, user_id=_U2, snapshot_type="start", portfolio_usdc=Decimal("230")),
+        # Season 1: end snapshots (= season 2 start)
+        SeasonUserSnapshot(season_id=_SEASON_PAST1, user_id=_U1, snapshot_type="end",   portfolio_usdc=Decimal("480")),
+        SeasonUserSnapshot(season_id=_SEASON_PAST1, user_id=_U2, snapshot_type="end",   portfolio_usdc=Decimal("240")),
+        # Season 2 (2026-04-07): start snapshots
+        SeasonUserSnapshot(season_id=_SEASON_PAST2, user_id=_U1, snapshot_type="start", portfolio_usdc=Decimal("480")),
+        SeasonUserSnapshot(season_id=_SEASON_PAST2, user_id=_U2, snapshot_type="start", portfolio_usdc=Decimal("240")),
+        # Season 2: end snapshots (= season 3 start)
+        SeasonUserSnapshot(season_id=_SEASON_PAST2, user_id=_U1, snapshot_type="end",   portfolio_usdc=Decimal("520")),
+        SeasonUserSnapshot(season_id=_SEASON_PAST2, user_id=_U2, snapshot_type="end",   portfolio_usdc=Decimal("250")),
+        # Season 3 (current, 2026-04-14): start snapshots only
+        SeasonUserSnapshot(season_id=_SEASON1, user_id=_U1, snapshot_type="start", portfolio_usdc=Decimal("520")),
+        SeasonUserSnapshot(season_id=_SEASON1, user_id=_U2, snapshot_type="start", portfolio_usdc=Decimal("250")),
     ])
