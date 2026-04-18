@@ -119,7 +119,6 @@ export default function MobileDEX({ onOpenFullscreen, onTaskComplete }: MobileDE
         // Reset swapped state after 3 seconds
         setTimeout(() => setSwapped(false), 3000);
 
-        // Jeśli użytkownik jest w trakcie zadania scenariuszowego
         if (scenarioId === 'defi') {
           setTimeout(() => {
             onTaskComplete();
@@ -127,7 +126,7 @@ export default function MobileDEX({ onOpenFullscreen, onTaskComplete }: MobileDE
         }
       } else {
         const data = await res.json();
-        setError(data.message || 'Błąd transakcji');
+        setError(data.message || 'Transaction error');
       }
     } catch (e) {
       setError('Connection error');
@@ -149,7 +148,7 @@ export default function MobileDEX({ onOpenFullscreen, onTaskComplete }: MobileDE
         <button
           onClick={onOpenFullscreen}
           disabled={!dexUnlocked}
-          title={dexUnlocked ? 'Otwórz pełny ekran' : 'Odblokuj po wykonaniu swapu'}
+          title={dexUnlocked ? 'Open fullscreen' : 'Unlock after completing a swap'}
           className={`flex items-center gap-1 text-xs font-bold px-2 py-1 rounded-lg transition-all ${dexUnlocked
             ? 'text-violet-400 hover:bg-violet-500/20 border border-violet-500/30'
             : 'text-slate-600 cursor-not-allowed border border-slate-700'
@@ -176,4 +175,3 @@ export default function MobileDEX({ onOpenFullscreen, onTaskComplete }: MobileDE
     </div>
   );
 }
-

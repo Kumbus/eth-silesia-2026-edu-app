@@ -30,7 +30,7 @@ export default function WalletApp() {
 
 	const SEND_AMOUNT = 0.01;
 
-	// Jaki order ma aktualny scenariusz (null = nieznany, ładowanie)
+	// Current scenario order (null = unknown/loading)
 	const [scenarioOrder, setScenarioOrder] = useState<number | null>(null);
 
 	// Onboarding state for Scenario 1
@@ -57,7 +57,7 @@ export default function WalletApp() {
 		return ethBalance * Number(ethCoin.price || 0);
 	}, [ethBalance, ethCoin]);
 
-	// Pobierz order scenariusza żeby wiedzieć który tryb walidacji zastosować
+	// Fetch scenario order to know which validation mode to use
 	useEffect(() => {
 		if (!scenarioId) return;
 		const fetchOrder = async () => {
@@ -73,13 +73,13 @@ export default function WalletApp() {
 					}
 				}
 			} catch (e) {
-				console.error('Błąd pobierania scenariusza:', e);
+				console.error('Error fetching scenario:', e);
 			}
 		};
 		fetchOrder();
 	}, [scenarioId]);
 
-	// --- MODUŁ 1: Tworzenie portfela (Onboarding) ---
+	// --- MODULE 1: Wallet creation (Onboarding) ---
 	const startOnboarding = () => {
 		const shuffled = [...WORD_POOL].sort(() => 0.5 - Math.random());
 		const seed = shuffled.slice(0, 6);
@@ -94,17 +94,17 @@ export default function WalletApp() {
 			setOnboardingStep('finished');
 			completeTask();
 		} else {
-			setOnboardingError('Błędne słowa. Spróbuj ponownie.');
+			setOnboardingError('Incorrect words. Try again.');
 		}
 	};
 
-	// --- MODUŁ 2: transfer z adresem ze schowka ---
+	// --- MODULE 2: transfer using the clipboard address ---
 	const handlePasteFromClipboard = async () => {
 		try {
 			const text = await navigator.clipboard.readText();
 			setAddressInput(text);
 		} catch (e) {
-			console.error('Brak dostępu do schowka:', e);
+			console.error('No clipboard access:', e);
 		}
 	};
 
@@ -118,7 +118,7 @@ export default function WalletApp() {
 
 	return (
 		<div className='flex-1 bg-white w-full h-full flex flex-col pt-8 text-slate-800 relative font-sans overflow-hidden'>
-			{/* HEADER META MASKA */}
+			{/* HEADER META BAR */}
 			<div className='px-4 py-3 flex items-center justify-between border-b border-slate-100 bg-slate-50'>
 				{view === 'send' || (scenarioOrder === 1 && onboardingStep !== 'idle' && onboardingStep !== 'finished') ? (
 					<button
@@ -135,14 +135,14 @@ export default function WalletApp() {
 				)}
 				<div className='text-center flex-1'>
 					<p className='text-[10px] text-slate-500 font-bold uppercase tracking-wider'>
-						Sieć
+						Network
 					</p>
 					<p className='text-sm font-bold flex items-center justify-center gap-1'>
 						<span className='w-2 h-2 rounded-full bg-green-500'></span> Ethereum
 						Mainnet
 					</p>
 				</div>
-				<div className='w-8'></div> {/* Spacer dla wyśrodkowania */}
+				<div className='w-8'></div> {/* Spacer for centering */}
 			</div>
 
 			{/* ONBOARDING (Scenario 1) */}
@@ -154,15 +154,15 @@ export default function WalletApp() {
 								<Send size={48} className='rotate-45' />
 							</div>
 							<div className='space-y-4'>
-								<h2 className='text-2xl font-extrabold text-slate-800 tracking-tight'>Witaj w Web3!</h2>
+								<h2 className='text-2xl font-extrabold text-slate-800 tracking-tight'>Welcome to Web3!</h2>
 								<p className='text-slate-500 text-sm leading-relaxed px-4'>
-									Aby bezpiecznie przechowywać swoje cyfrowe aktywa, musisz utworzyć nowy portfel.
+									To safely store your digital assets, you need to create a new wallet.
 								</p>
 							</div>
 							<button
 								onClick={startOnboarding}
 								className='w-full bg-blue-600 text-white font-bold py-5 rounded-3xl hover:bg-blue-700 transition-all shadow-[0_8px_0_rgb(37,99,235)] active:translate-y-2 active:shadow-none'>
-								Utwórz portfel
+								Create Wallet
 							</button>
 						</div>
 					)}
@@ -170,8 +170,8 @@ export default function WalletApp() {
 					{onboardingStep === 'seed' && (
 						<div className='flex-1 flex flex-col space-y-6'>
 							<div className='space-y-2'>
-								<h2 className='text-xl font-bold'>Twoja fraza Seed</h2>
-								<p className='text-xs text-slate-500'>Zapisz te 6 słów w bezpiecznym miejscu. Nigdy nie udostępniaj ich nikomu.</p>
+								<h2 className='text-xl font-bold'>Your Seed Phrase</h2>
+								<p className='text-xs text-slate-500'>Write down these 6 words in a safe place. Never share them with anyone.</p>
 							</div>
 
 							<div className='grid grid-cols-2 gap-3 pb-4'>
@@ -188,14 +188,14 @@ export default function WalletApp() {
 									<Clipboard size={16} />
 								</div>
 								<p className='text-[10px] text-amber-800 font-medium leading-normal'>
-									Każdy kto posiada tę frazę, posiada Twoje pieniądze. Zapisz ją na kartce i schowaj w bezpiecznym miejscu.
+									Anyone who has this phrase has access to your money. Write it down on paper and keep it somewhere safe.
 								</p>
 							</div>
 
 							<button
 								onClick={() => setOnboardingStep('verify')}
 								className='mt-auto bg-blue-600 text-white font-bold py-4 rounded-3xl shadow-lg shadow-blue-200'>
-								Zapisałem, przejdź dalej
+								I wrote it down, continue
 							</button>
 						</div>
 					)}
@@ -203,14 +203,14 @@ export default function WalletApp() {
 					{onboardingStep === 'verify' && (
 						<div className='flex-1 flex flex-col space-y-6'>
 							<div className='space-y-2'>
-								<h2 className='text-xl font-bold'>Potwierdź frazę</h2>
-								<p className='text-xs text-slate-500'>Wpisz brakujące słowa, aby upewnić się, że poprawnie zapisałeś frazę seed.</p>
+								<h2 className='text-xl font-bold'>Confirm Phrase</h2>
+								<p className='text-xs text-slate-500'>Enter the missing words to make sure you saved the seed phrase correctly.</p>
 							</div>
 
 							<div className='grid grid-cols-2 gap-3'>
 								{Array.from({ length: 6 }).map((_, idx) => (
 									<div key={idx} className='space-y-1'>
-										<label className='text-[10px] font-bold text-slate-400 uppercase ml-1'>Słowo {idx + 1}</label>
+										<label className='text-[10px] font-bold text-slate-400 uppercase ml-1'>Word {idx + 1}</label>
 										<input
 											type='text'
 											value={userInput[idx]}
@@ -235,19 +235,19 @@ export default function WalletApp() {
 							<button
 								onClick={handleVerifyWallet}
 								className='mt-auto bg-emerald-500 text-white font-bold py-4 rounded-3xl shadow-lg shadow-emerald-200'>
-								Potwierdź portfel
+								Confirm Wallet
 							</button>
 						</div>
 					)}
 				</div>
 			)}
 
-			{/* WIDOK GŁÓWNY (HOME) - Hidden during onboarding */}
+			{/* MAIN VIEW (HOME) - Hidden during onboarding */}
 			{view === 'home' && (scenarioOrder !== 1 || onboardingStep === 'finished') && (
 				<div className='flex-1 overflow-y-auto pb-8'>
 					<div className='flex flex-col items-center py-6 border-b border-slate-100'>
 						<div className='bg-orange-100 text-orange-800 px-3 py-1 rounded-full text-xs font-bold mb-4 flex items-center gap-1'>
-							Konto 1 <span className='text-orange-400'>0x71...3fA2</span>
+							Account 1 <span className='text-orange-400'>0x71...3fA2</span>
 						</div>
 						<h1 className='text-4xl font-light mb-1'>
 							<NumberDisplay value={ethBalance} /> <span className='text-xl font-bold text-slate-400'>ETH</span>
@@ -256,23 +256,23 @@ export default function WalletApp() {
 							<NumberDisplay value={ethUsdValue} prefix="$" minFractionDigits={2} maxFractionDigits={2} /> USD
 						</p>
 
-						{/* Moduł 1 – informacja że trwa zaliczanie (only if somehow still here) */}
+						{/* Module 1 - completion info (only if somehow still here) */}
 						{scenarioOrder === 1 && onboardingStep === 'finished' && (
 							<div className='bg-emerald-50 border-2 border-emerald-200 rounded-xl px-4 py-2 text-emerald-700 text-sm font-semibold'>
-								✅ Portfel utworzony pomyślnie!
+								Wallet created successfully!
 							</div>
 						)}
 
-						{/* Przyciski Akcji */}
+						{/* Action Buttons */}
 						<div className='flex gap-4 mt-4'>
 							<button className='flex flex-col items-center gap-2 group'>
 								<div className='w-12 h-12 rounded-full bg-blue-500 text-white flex items-center justify-center group-hover:bg-blue-600 transition-colors'>
 									<ArrowDownToLine size={20} />
 								</div>
-								<span className='text-xs font-bold text-blue-500'>Odbierz</span>
+								<span className='text-xs font-bold text-blue-500'>Receive</span>
 							</button>
 
-							{/* Moduł 2 + inne: przycisk Wyślij */}
+							{/* Module 2 and others: Send button */}
 							{scenarioOrder !== 1 && (
 								<button
 									onClick={() => setView('send')}
@@ -280,7 +280,7 @@ export default function WalletApp() {
 									<div className='w-12 h-12 rounded-full bg-blue-500 text-white flex items-center justify-center group-hover:bg-blue-600 transition-colors shadow-md shadow-blue-200'>
 										<Send size={20} className='-ml-1' />
 									</div>
-									<span className='text-xs font-bold text-blue-500'>Wyślij</span>
+									<span className='text-xs font-bold text-blue-500'>Send</span>
 								</button>
 							)}
 
@@ -293,17 +293,17 @@ export default function WalletApp() {
 						</div>
 					</div>
 
-					{/* Zakładki (Tokens / Activity) */}
+					{/* Tabs (Tokens / Activity) */}
 					<div className='flex border-b border-slate-100'>
 						<div className='flex-1 text-center py-3 border-b-2 border-blue-500 text-blue-500 font-bold text-sm'>
-							Tokeny
+							Tokens
 						</div>
 						<div className='flex-1 text-center py-3 text-slate-500 font-bold text-sm'>
-							Aktywność
+							Activity
 						</div>
 					</div>
 
-					{/* Lista Tokenów */}
+					{/* Token List */}
 					<div className='p-4 space-y-4'>
 						{Object.entries(balances).map(([coinId, amount]) => {
 							const coin = coins.find(c => c.id === coinId);
@@ -328,44 +328,44 @@ export default function WalletApp() {
 				</div>
 			)}
 
-			{/* WIDOK WYSYŁANIA (SEND) — Moduł 2+ */}
+			{/* SEND VIEW - Module 2+ */}
 			{view === 'send' && (
 				<div className='flex-1 flex flex-col p-4 animate-in slide-in-from-right-8 duration-200'>
-					<h2 className='text-xl font-bold mb-6'>Wyślij do</h2>
+					<h2 className='text-xl font-bold mb-6'>Send To</h2>
 
 					<div className='mb-6'>
 						<label className='text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block'>
-							Adres odbiorcy
+							Recipient Address
 						</label>
 						<div className='flex gap-2'>
 							<input
 								type='text'
-								placeholder='Wklej adres (np. 0x...)'
+								placeholder='Paste address (e.g. 0x...)'
 								value={addressInput}
 								readOnly
 								className='flex-1 border-2 border-slate-200 rounded-xl p-3 focus:border-blue-500 focus:outline-none font-mono text-sm bg-slate-50'
 							/>
-							{/* Moduł 2: przycisk wklejania ze schowka */}
+							{/* Module 2: paste from clipboard button */}
 							{scenarioOrder === 2 && (
 								<button
 									onClick={handlePasteFromClipboard}
-									title='Wklej ze schowka'
+									title='Paste from clipboard'
 									className='flex items-center gap-1 bg-blue-100 hover:bg-blue-200 text-blue-700 font-bold px-3 rounded-xl transition-colors border-2 border-blue-200'>
 									<Clipboard size={18} />
-									<span className='text-xs'>Wklej</span>
+									<span className='text-xs'>Paste</span>
 								</button>
 							)}
 						</div>
 						{addressInput.length > 0 && addressInput.length < 6 && (
 							<p className='text-red-500 text-xs mt-2 font-medium'>
-								Wprowadź prawidłowy adres w ramach testu.
+								Enter a valid address for the test.
 							</p>
 						)}
 					</div>
 
 					<div className='mb-8'>
 						<label className='text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block'>
-							Kwota
+							Amount
 						</label>
 						<div className='relative'>
 							<input
@@ -379,7 +379,7 @@ export default function WalletApp() {
 							</span>
 						</div>
 						<p className='text-slate-500 text-xs mt-2 font-medium text-right'>
-							Dostępne: {ethBalance} ETH
+							Available: {ethBalance} ETH
 						</p>
 					</div>
 
@@ -388,7 +388,7 @@ export default function WalletApp() {
 							onClick={handleSend}
 							disabled={addressInput.length < 6}
 							className='w-full bg-blue-500 disabled:bg-slate-300 disabled:text-slate-500 hover:bg-blue-600 text-white font-bold py-4 rounded-full flex items-center justify-center gap-2 transition-colors'>
-							Potwierdź transakcję
+							Confirm Transaction
 						</button>
 					</div>
 				</div>
@@ -397,7 +397,7 @@ export default function WalletApp() {
 			{/* SUCCESS SCREEN */}
 			{view === 'success-transfer' && (
 				<TransactionSuccess 
-					title="Wysłano ETH"
+					title="ETH Sent"
 					amount={lastTxAmount}
 					symbol="ETH"
 					onClose={() => setView('home')}

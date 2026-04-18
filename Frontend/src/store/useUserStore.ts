@@ -3,23 +3,23 @@ import { persist } from 'zustand/middleware';
 import Cookies from 'js-cookie';
 
 interface UserState {
-	// --- DANE UŻYTKOWNIKA ---
+	// --- USER DATA ---
 	isLoggedIn: boolean;
 	username: string | null;
 
-	// --- EKONOMIA I POSTĘP ---
-	balance: number; // Stan konta w portfelu (np. startowe 0.15 ETH)
-	xp: number; // Punkty doświadczenia
-	level: number; // Aktualny poziom (odblokowuje lokacje na mapie)
+	// --- ECONOMY AND PROGRESS ---
+	balance: number; // Wallet account balance (e.g. starting 0.15 ETH)
+	xp: number; // Experience points
+	level: number; // Current level (unlocks map locations)
 	avatarUrl: string | null;
 
-	// --- AKCJE (Funkcje modyfikujące stan) ---
+	// --- ACTIONS (State-modifying functions) ---
 	login: (username: string, token: string, refreshToken: string | null, xp: number, level: number) => void;
 	logout: () => void;
 	addXp: (amount: number) => void;
-	modifyBalance: (amount: number) => void; // Może być na plus lub na minus
+	modifyBalance: (amount: number) => void; // Can be positive or negative
 	levelUp: () => void;
-	resetUser: () => void; // Do testów/resetu gry
+	resetUser: () => void; // For tests/game reset
 	setUserData: (data: Partial<UserState>) => void;
 }
 

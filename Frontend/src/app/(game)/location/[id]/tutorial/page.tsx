@@ -45,7 +45,7 @@ export default function TutorialPage({ params }: { params: Promise<{ id: string 
         const res = await fetch(`http://localhost:8000/api/scenarios/${id}/theory`, { headers });
         if (res.ok) {
           const data: TheoryStep[] = await res.json();
-          data.sort((a, b) => a.order - b.order); // Upewniamy się że jest ułożone
+          data.sort((a, b) => a.order - b.order); // Make sure steps are ordered
           setTutorialSteps(data);
         }
       } catch (e) {
@@ -61,9 +61,9 @@ export default function TutorialPage({ params }: { params: Promise<{ id: string 
   useEffect(() => {
     if (tutorialSteps.length > 0) {
       showDialog([
-        'Witaj w module teoretycznym!',
-        "Przeczytaj uważnie każdą stronę. Gdy będziesz gotowy, kliknij 'Następna strona'.",
-        'Na końcu czeka na Ciebie mały sprawdzian.',
+        'Welcome to the theory module!',
+        "Read each page carefully. When you are ready, click 'Next page'.",
+        'A short quiz is waiting for you at the end.',
       ]);
     }
     return () => hideDialog();
@@ -90,7 +90,7 @@ export default function TutorialPage({ params }: { params: Promise<{ id: string 
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
     } catch (error) {
-      console.error('Błąd podczas kończenia teorii', error);
+      console.error('Error while finishing theory', error);
     } finally {
       setIsFinishing(false);
       router.push(`/location/${id}/quiz`);
@@ -110,7 +110,7 @@ export default function TutorialPage({ params }: { params: Promise<{ id: string 
     return (
       <div className='flex-1 flex items-center justify-center'>
         <LocationBackground slug={slug} />
-        <p className='text-zinc-500'>Brak materiałów teoretycznych.</p>
+        <p className='text-zinc-500'>No theory materials available.</p>
       </div>
     );
   }
@@ -123,7 +123,7 @@ export default function TutorialPage({ params }: { params: Promise<{ id: string 
       <LocationBackground slug={slug} />
       <div className='max-w-3xl w-full mt-4 space-y-6 '>
 
-        {/* Pasek Postępu Głównego (Teoria) */}
+        {/* Main Progress Bar (Theory) */}
         {/* <div className='w-full bg-slate-200 h-3 rounded-full overflow-hidden mb-8'>
           <div
             className='bg-blue-500 h-full rounded-full transition-all duration-500'
@@ -133,19 +133,19 @@ export default function TutorialPage({ params }: { params: Promise<{ id: string 
         </div> */}
 
         <div className='max-w-3xl w-full mt-4 sm:mt-8 space-y-6 relative z-20'>
-          {/* Pasek Postępu Głównego (Teoria) */}
+          {/* Main Progress Bar (Theory) */}
           {/*<div className='w-full bg-slate-200 h-3 rounded-full overflow-hidden mb-8'>
             <div className='bg-blue-500 w-1/3 h-full rounded-full transition-all duration-500'></div>
           </div>*/}
 
-          {/* Kontener na treść (stylizowany na notatnik/książkę) */}
+          {/* Content container (styled as a notebook/book) */}
           <Modal className='p-8 md:p-12 min-h-[400px] flex flex-col relative animate-in fade-in zoom-in-95 duration-300'>
-            {/* Wskaźnik małych kroków */}
+            {/* Small step indicator */}
 
             <div className='flex items-center gap-3 text-blue-500 mb-6 border-slate-100 pb-4'>
               <img src='/images/icons/book.svg' alt='book' className='w-6 h-6' />
               <span className='font-bold uppercase tracking-wider text-lg  text-white'>
-                Strona {currentStepIndex + 1} z {tutorialSteps.length}
+                Page {currentStepIndex + 1} of {tutorialSteps.length}
               </span>
             </div>
 
@@ -153,7 +153,7 @@ export default function TutorialPage({ params }: { params: Promise<{ id: string 
               {currentStep.content}
             </div>
 
-            {/* Nawigacja Dolna w tutorialu */}
+            {/* Bottom tutorial navigation */}
             <div className='mt-12 pt-6 flex items-center justify-between'>
               <button
                 onClick={prevStep}
@@ -162,14 +162,14 @@ export default function TutorialPage({ params }: { params: Promise<{ id: string 
                   ? 'opacity-0 pointer-events-none'
                   : 'hover:bg-[rgba(255,255,255,0.05)] text-white  border-white border-2'
                   }`}>
-                <ArrowLeft size={20} /> Wstecz
+                <ArrowLeft size={20} /> Back
               </button>
 
               {!isLastStep ? (
                 <button
                   onClick={nextStep}
                   className='flex cursor-pointer text-lg items-center gap-2 bg-white text-black px-8 py-3 rounded-xl font-bold transition-all active:translate-y-1 active:shadow-none'>
-                  Następna strona <ArrowRight size={20} />
+                  Next page <ArrowRight size={20} />
                 </button>
               ) : (
                 <button
@@ -179,7 +179,7 @@ export default function TutorialPage({ params }: { params: Promise<{ id: string 
                     ? 'opacity-70 cursor-wait'
                     : 'active:translate-y-1 active:shadow-none animate-bounce'
                     }`}>
-                  {isFinishing ? 'Zapisywanie...' : 'Przejdź do Quizu'}{' '}
+                  {isFinishing ? 'Saving...' : 'Go to Quiz'}{' '}
                   <ArrowRight size={20} />
                 </button>
               )}

@@ -32,7 +32,7 @@ export default function TaskPage({ params }: TaskPageProps) {
   const DEMO_ADDRESS = '0x742d35Cc6634C0532925a3b8D4C9C2F4e9b7e3F1';
 
   useEffect(() => {
-    // Oczyść stan taskCompleted przy opuszczaniu ekranu z powrotem na Mapę
+    // Clear taskCompleted when leaving this screen back to the map
     return () => resetTask();
   }, [resetTask]);
 
@@ -74,22 +74,22 @@ export default function TaskPage({ params }: TaskPageProps) {
             }
           }
         } catch (e) {
-          console.error('Błąd podczas kończenia zadania', e);
+          console.error('Error while finishing task', e);
         }
 
         markModuleAsCompleted(id);
         unlockNextLevel();
 
-        // Dla modułu 3 (DEX), SmartphoneModal wyświetla swój dedykowany, bogatszy dialog.
-        // Nie chcemy pokazywać dwóch naraz (flicker). 
-        // Czekamy aż scenarioOrder się załaduje, żeby mieć pewność.
+        // For module 3 (DEX), SmartphoneModal displays its own richer dialog.
+        // Avoid showing two dialogs at once (flicker).
+        // Wait until scenarioOrder loads to be sure.
         if (scenarioOrder !== null && scenarioOrder !== 3) {
           showDialog(
             [
-              'Niesamowite! Udało ci się ukończyć zadanie!',
-              'Nowa ścieżka na mapie stoi przed Tobą otworem.',
+              'Amazing! You completed the task!',
+              'A new path on the map is now open to you.',
             ],
-            'ETH Syrenka'
+            'ETH Mermaid'
           );
         }
       };
@@ -106,18 +106,18 @@ export default function TaskPage({ params }: TaskPageProps) {
       });
       if (res.ok) {
         const data = await res.json();
-        // Wyciągamy 'content' z każdego obiektu
+        // Extract 'content' from each object
         const dialogContents = data.map((item: { content: string }) => item.content);
 
         if (dialogContents.length > 0) {
-          showDialog(dialogContents, 'ETH Syrenka');
+          showDialog(dialogContents, 'ETH Mermaid');
         }
       }
     } catch (error) {
-      console.error('Błąd pobierania zadań:', error);
+      console.error('Error fetching tasks:', error);
     }
 
-    // Rejestrujemy id scenariusza w store - wallet sprawdzi co walidować
+    // Register the scenario ID in the store - the wallet checks what to validate
     setScenarioId(id);
     togglePhone();
   };
@@ -130,7 +130,7 @@ export default function TaskPage({ params }: TaskPageProps) {
         {alreadyPassed && !taskCompleted && (
           <div className="bg-emerald-100/80 text-emerald-800 p-4 rounded-xl font-medium flex items-center justify-center gap-3 border-2 border-emerald-200 mb-6 w-full animate-in fade-in zoom-in-95 duration-500">
             <CheckCircle2 className="text-emerald-500 shrink-0" size={24} />
-            Masz już zaliczone to zadanie! Powtarzasz je w formie ćwiczeń.
+            You have already passed this task! You are repeating it for practice.
           </div>
         )}
 
@@ -138,7 +138,7 @@ export default function TaskPage({ params }: TaskPageProps) {
           <div className='bg-emerald-500 w-full h-full rounded-full transition-all duration-500'></div>
         </div>
         <p className='text-right text-sm text-slate-500 font-bold uppercase tracking-wider'>
-          Krok 3: Zadanie
+          Step 3: Task
         </p>
 
         <div className='bg-white p-10 rounded-3xl shadow-xl border-4 border-slate-200'>
@@ -148,17 +148,17 @@ export default function TaskPage({ params }: TaskPageProps) {
                 <Smartphone size={40} className='text-emerald-600' />
               </div>
               <h2 className='text-3xl font-extrabold text-slate-800 mb-4'>
-                Praktyka czyni mistrza
+                Practice Makes Perfect
               </h2>
               <p className='text-slate-600 mb-8 text-lg'>
-                Wykonuj polecenia aby przejść dalej.
+                Follow the instructions to move forward.
               </p>
 
-              {/* Moduł 2: blok z adresem do skopiowania */}
+              {/* Module 2: address block to copy */}
               {scenarioOrder === 2 && (
                 <div className='mb-8 text-left'>
                   <p className='text-xs font-bold text-slate-500 uppercase tracking-wider mb-2'>
-                    📬 Adres do wysłania ETH
+                    Address for sending ETH
                   </p>
                   <div className='flex items-center gap-2 bg-slate-50 border-2 border-slate-200 rounded-xl p-3'>
                     <code className='flex-1 text-xs font-mono text-slate-700 break-all'>
@@ -170,16 +170,16 @@ export default function TaskPage({ params }: TaskPageProps) {
                         setCopied(true);
                         setTimeout(() => setCopied(false), 2000);
                       }}
-                      title='Kopiuj adres'
+                      title='Copy address'
                       className={`shrink-0 flex items-center gap-1 px-3 py-2 rounded-lg text-xs font-bold transition-all ${copied
                         ? 'bg-emerald-100 text-emerald-700 border-2 border-emerald-200'
                         : 'bg-white text-slate-600 border-2 border-slate-200 hover:border-blue-300 hover:text-blue-600'
                         }`}>
-                      {copied ? <><Check size={14} /> Skopiowano!</> : <><Copy size={14} /> Kopiuj</>}
+                      {copied ? <><Check size={14} /> Copied!</> : <><Copy size={14} /> Copy</>}
                     </button>
                   </div>
                   <p className='text-xs text-slate-400 mt-2 font-medium'>
-                    💡 Skopiuj adres, a następnie otwórz telefon i wklej go w portfelu.
+                    Copy the address, then open the phone and paste it into the wallet.
                   </p>
                 </div>
               )}
@@ -187,7 +187,7 @@ export default function TaskPage({ params }: TaskPageProps) {
               <button
                 onClick={handleOpenPhone}
                 className='w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-emerald-500 text-white px-10 py-5 rounded-2xl font-bold hover:scale-105 transition-all shadow-[0_8px_0_rgb(5,150,105)] active:translate-y-2 active:shadow-none'>
-                Otwórz Telefon
+                Open Phone
               </button>
             </>
           ) : (
@@ -196,17 +196,17 @@ export default function TaskPage({ params }: TaskPageProps) {
                 <Award size={50} className='text-yellow-500' />
               </div>
               <h2 className='text-3xl font-extrabold text-slate-800 mb-4'>
-                Udało się!
+                You did it!
               </h2>
               <p className='text-slate-600 mb-8 text-lg'>
-                Wykonałeś zadanie wzorowo. Nowa lokacja na mapie została
-                odblokowana!
+                You completed the task perfectly. A new location on the map has
+                been unlocked!
               </p>
 
               <Button
                 onClick={togglePhone}
                 className='w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-emerald-500 text-white px-10 py-5 rounded-2xl font-bold hover:scale-105 transition-all shadow-[0_8px_0_rgb(5,150,105)] active:translate-y-2 active:shadow-none'>
-                Otwórz Telefon
+                Open Phone
               </Button>
             </>
           )}

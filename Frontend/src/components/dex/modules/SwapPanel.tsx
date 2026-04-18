@@ -188,7 +188,7 @@ export default function SwapPanel({ coins, balances, pools, onSwapSuccess }: Swa
 						: 'bg-gradient-to-r from-violet-600 to-pink-500 hover:from-violet-500 hover:to-pink-400 text-white shadow-lg shadow-violet-900/40 active:scale-95'
 				}`}>
 				{loading && <Loader2 size={18} className='animate-spin' />}
-				{swapped ? '✅ Swap wykonany!' : loading ? 'Przetwarzanie...' : isBalanceExceeded ? 'Niewystarczające saldo' : 'Swap'}
+				{swapped ? 'Swap completed!' : loading ? 'Processing...' : isBalanceExceeded ? 'Insufficient balance' : 'Swap'}
 			</button>
 
 			{showSuccess && (

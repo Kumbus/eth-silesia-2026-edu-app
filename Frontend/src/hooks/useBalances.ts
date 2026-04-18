@@ -39,7 +39,7 @@ export function useBalances() {
 				}
 			}
 		} catch (e) {
-			console.error('Błąd pobierania sald:', e);
+			console.error('Error fetching balances:', e);
 		} finally {
 			setLoading(false);
 		}

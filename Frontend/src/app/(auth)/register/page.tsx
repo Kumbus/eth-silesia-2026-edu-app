@@ -44,7 +44,7 @@ export default function RegisterPage() {
 			
 			const data = await res.json();
 			
-			let username = 'Gracz';
+			let username = 'Player';
 			let xp = 0
 			let level = 1
 			try {
@@ -87,10 +87,10 @@ export default function RegisterPage() {
 				<div className='bg-white/80 backdrop-blur-md rounded-3xl shadow-2xl border border-white/20 p-8 md:p-12 text-center'>
 					<div className='mb-8'>
 						<h1 className='text-3xl font-black text-slate-800 tracking-tight mb-2'>
-							Stwórz konto
+							Create an Account
 						</h1>
 						<p className='text-slate-500 font-medium'>
-							Dołącz do przygody w kopalni wiedzy.
+							Join the adventure in the knowledge mine.
 						</p>
 					</div>
 
@@ -105,11 +105,11 @@ export default function RegisterPage() {
 								className='mt-1 w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer'
 							/>
 							<label htmlFor='rodo' className='text-xs text-slate-600 font-medium cursor-pointer leading-relaxed'>
-								Akceptuję{' '}
+								I accept the{' '}
 								<Link href='/privacy-policy' className='text-blue-600 font-bold hover:underline'>
-									Regulamin i Politykę Prywatności
+									Terms and Privacy Policy
 								</Link>{' '}
-								oraz wyrażam zgodę na przetwarzanie moich danych osobowych (RODO).
+								and consent to the processing of my personal data (GDPR).
 							</label>
 						</div>
 
@@ -123,23 +123,23 @@ export default function RegisterPage() {
 									/>
 									{!agreedToTerms && (
 										<p className='text-[10px] text-red-500 font-black uppercase tracking-widest mt-3'>
-											Zaakceptuj regulamin
+											Accept the terms
 										</p>
 									)}
 								</div>
 							) : (
-								isLoading && <div className='text-slate-400 font-bold text-sm animate-pulse'>Rejestrowanie...</div>
+								isLoading && <div className='text-slate-400 font-bold text-sm animate-pulse'>Registering...</div>
 							)}
 						</div>
 					</div>
 
 					<div className='mt-8 pt-6 border-t border-slate-200'>
 						<p className='text-sm text-slate-500 font-medium'>
-							Masz już konto?{' '}
+							Already have an account?{' '}
 							<Link
 								href='/login'
 								className='text-blue-600 font-bold hover:underline'>
-								Zaloguj się
+								Log in
 							</Link>
 						</p>
 					</div>

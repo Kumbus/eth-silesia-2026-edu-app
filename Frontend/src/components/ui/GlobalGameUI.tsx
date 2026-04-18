@@ -35,7 +35,7 @@ export default function GlobalGameUI() {
   const fetchUserDataAndBalance = useCallback(async () => {
     if (!isLoggedIn) return;
     try {
-      // 1. Synchronizuj profil usera (xp, level itp.)
+      // 1. Sync the user profile (XP, level, etc.)
       const userRes = (await fetchApi('/api/users/me')) as Response;
       if (userRes.ok) {
         const userData = await userRes.json();
@@ -51,7 +51,7 @@ export default function GlobalGameUI() {
         }
       }
 
-      // 2. Synchronizuj łączną wartość USD (Net Worth)
+      // 2. Sync total USD value (Net Worth)
       const usdTotalRes = (await fetchApi('/api/users/me/balance/usd-total')) as Response;
       if (usdTotalRes.ok) {
         const usdData = await usdTotalRes.json();
@@ -63,7 +63,7 @@ export default function GlobalGameUI() {
         }
       }
 
-      // 3. Sprawdź czy scenariusz 3 (order=3) jest ukończony → odblokuj giełdę
+      // 3. Check whether scenario 3 (order=3) is completed -> unlock the exchange
       const scenariosRes = (await fetchApi('/api/scenarios')) as Response;
       if (scenariosRes.ok) {
         const scenarios = await scenariosRes.json();
@@ -75,7 +75,7 @@ export default function GlobalGameUI() {
         }
       }
 
-      // 4. Synchronizuj Badge
+      // 4. Sync badges
       const badgesRes = (await fetchApi('/api/users/me/badges')) as Response;
       if (badgesRes.ok) {
         const badgeData = await badgesRes.json();
@@ -84,7 +84,7 @@ export default function GlobalGameUI() {
         }
       }
     } catch (e) {
-      console.error('Błąd synchronizacji globalnego UI:', e);
+      console.error('Global UI sync error:', e);
     }
   }, [isLoggedIn, setUserData, setDexUnlocked]);
 
@@ -92,7 +92,7 @@ export default function GlobalGameUI() {
     setMounted(true);
     fetchUserDataAndBalance();
 
-    // Uruchom polling co 10 sekund
+    // Start polling every 10 seconds
     const interval = setInterval(fetchUserDataAndBalance, 10000);
     return () => clearInterval(interval);
   }, [fetchUserDataAndBalance]);
@@ -116,7 +116,7 @@ export default function GlobalGameUI() {
         (window as any).google.accounts.id.cancel();
       }
     } catch (e) {
-      console.error('Błąd resetowania sesji Google:', e);
+      console.error('Google session reset error:', e);
     }
 
     logout();
@@ -126,21 +126,21 @@ export default function GlobalGameUI() {
   return (
     <>
       <div className='flex-col fixed top-6 right-6 z-[80] flex items-end gap-7'>
-        <IconWrapper onClick={togglePhone} title='Otwórz wirtualny smartfon'>
-          <img src="/images/icons/phone.svg" alt="Telefon" className="w-16 h-16" />
+        <IconWrapper onClick={togglePhone} title='Open virtual smartphone'>
+          <img src="/images/icons/phone.svg" alt="Phone" className="w-16 h-16" />
         </IconWrapper>
 
-        <IconWrapper href='/map' title='Otwórz mapę'>
-          <img src="/images/icons/map.svg" alt="Mapa" className="w-15 h-15" />
+        <IconWrapper href='/map' title='Open map'>
+          <img src="/images/icons/map.svg" alt="Map" className="w-15 h-15" />
         </IconWrapper>
 
-        <IconWrapper onClick={() => setIsLeaderboardOpen(true)} title='Otwórz ranking'>
-          <img src="/images/icons/trophy.svg" alt="Mapa" className="w-16 h-16" />
+        <IconWrapper onClick={() => setIsLeaderboardOpen(true)} title='Open leaderboard'>
+          <img src="/images/icons/trophy.svg" alt="Leaderboard" className="w-16 h-16" />
         </IconWrapper>
       </div>
       <div className='fixed bottom-6 right-6 z-[80] flex items-end'>
-        <IconWrapper onClick={handleLogout} title='Wyloguj się'>
-          <img src="/images/icons/door.svg" alt="Wyloguj" className="w-16 h-16" />
+        <IconWrapper onClick={handleLogout} title='Log out'>
+          <img src="/images/icons/door.svg" alt="Log out" className="w-16 h-16" />
         </IconWrapper>
       </div>
       <SmartphoneModal />
@@ -185,7 +185,7 @@ export default function GlobalGameUI() {
               <div className='w-full max-w-[280px] bg-white/90 backdrop-blur-md rounded-2xl shadow-xl border-2 border-slate-100 p-3 animate-in slide-in-from-top-4 duration-300'>
                 <div className='flex items-center gap-2 mb-3 px-1 border-b border-slate-100 pb-2'>
                   <Award size={16} className='text-amber-500' />
-                  <span className='text-[10px] font-black uppercase tracking-widest text-slate-400'>Kolekcja Odznak</span>
+                  <span className='text-[10px] font-black uppercase tracking-widest text-slate-400'>Badge Collection</span>
                 </div>
 
                 <div className='flex flex-wrap gap-2'>
@@ -215,7 +215,7 @@ export default function GlobalGameUI() {
                   ) : (
                     <div className='w-full py-4 text-center opacity-30'>
                       <Award size={24} className='mx-auto mb-1' />
-                      <p className='text-[10px] font-bold'>Brak odznak</p>
+                      <p className='text-[10px] font-bold'>No badges</p>
                     </div>
                   )}
                 </div>

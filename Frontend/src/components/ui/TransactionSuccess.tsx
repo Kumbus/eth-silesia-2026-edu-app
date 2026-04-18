@@ -38,13 +38,13 @@ export default function TransactionSuccess({
 					{title}
 				</h2>
 				<p className={`text-xs font-medium ${subTextColor}`}>
-					Transakcja została przetworzona i potwierdzona w sieci.
+					The transaction has been processed and confirmed on-chain.
 				</p>
 			</div>
 			
 			<div className={`rounded-3xl p-6 border-2 mb-8 ${cardColor} transition-transform hover:scale-[1.02]`}>
 				<p className={`text-[10px] font-bold uppercase tracking-[0.2em] mb-2 ${dark ? 'text-slate-500' : 'text-slate-400'}`}>
-					Wartość transakcji
+					Transaction Value
 				</p>
 				<p className={`font-mono font-bold leading-none ${compact ? 'text-2xl' : 'text-4xl'} ${textColor}`}>
 					{amount} <span className="text-emerald-500">{symbol}</span>
@@ -68,7 +68,7 @@ export default function TransactionSuccess({
 							: 'bg-slate-900 hover:bg-slate-800 text-white shadow-xl shadow-slate-900/10'
 					}`}
 				>
-					Wróć do portfela
+					Back to Wallet
 				</button>
 			</div>
 		</div>
