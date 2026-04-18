@@ -65,6 +65,10 @@ class Settings(BaseSettings):
     FACEBOOK_CLIENT_SECRET: str = ""
     FACEBOOK_REDIRECT_URI: str = ""
 
+    # Seasons
+    SEASON_DURATION_HOURS: float = 168.0
+    SEASON_WORKER_INTERVAL_SECONDS: float = 60.0
+
     # Rate limiting
     RATE_LIMIT_DEFAULT: str = "100/minute"
     RATE_LIMIT_AUTH: str = "10/minute"

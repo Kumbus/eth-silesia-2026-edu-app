@@ -21,6 +21,7 @@ from app.repositories.market_repository import (
 from app.repositories.agent_repository import EventRepository
 from app.repositories.oauth_account_repository import OAuthAccountRepository
 from app.repositories.scenario_repository import ScenarioRepository
+from app.repositories.season_repository import SeasonRepository
 from app.repositories.token_repository import TokenRepository
 from app.repositories.user_repository import UserRepository
 from app.services.auth_service import AuthService
@@ -29,6 +30,7 @@ from app.services.leaderboard_service import LeaderboardService
 from app.services.market_service import MarketService
 from app.services.oauth_service import OAuthService
 from app.services.scenario_service import ScenarioService
+from app.services.season_service import SeasonService
 from app.services.user_service import UserService
 
 # auto_error=False lets us return 401 (not 403) when the header is absent
@@ -126,10 +128,19 @@ def _get_leaderboard_service(db: DBDep) -> LeaderboardService:
     return LeaderboardService(LeaderboardRepository(db))
 
 
+def _get_season_service(db: DBDep) -> SeasonService:
+    return SeasonService(
+        season_repo=SeasonRepository(db),
+        leaderboard_repo=LeaderboardRepository(db),
+        badge_repo=BadgeRepository(db),
+    )
+
+
 ScenarioServiceDep = Annotated[ScenarioService, Depends(_get_scenario_service)]
 BadgeServiceDep = Annotated[BadgeService, Depends(_get_badge_service)]
 MarketServiceDep = Annotated[MarketService, Depends(_get_market_service)]
 LeaderboardServiceDep = Annotated[LeaderboardService, Depends(_get_leaderboard_service)]
+SeasonServiceDep = Annotated[SeasonService, Depends(_get_season_service)]
 
 
 def _get_event_repository(db: DBDep) -> EventRepository:
