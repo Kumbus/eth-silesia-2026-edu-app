@@ -123,7 +123,7 @@ export function useCoinList() {
 				setCoins(mapped);
 			}
 		} catch (e) {
-			console.error('Błąd pobierania listy coinów:', e);
+			console.error('Error fetching coin list:', e);
 		} finally {
 			setLoading(false);
 		}

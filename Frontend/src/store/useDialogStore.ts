@@ -17,10 +17,10 @@ export const useDialogStore = create<DialogState>((set) => ({
   isOpen: false,
   messages: [],
   currentIndex: 0,
-  characterName: 'ETH Syrenka',
+  characterName: 'ETH Mermaid',
   spriteImage: undefined,
 
-  showDialog: (messages, characterName = 'ETH Syrenka') =>
+  showDialog: (messages, characterName = 'ETH Mermaid') =>
     set(() => {
       const candidates = ['/images/coin-sprites/1.png', '/images/coin-sprites/2.png', '/images/coin-sprites/3.png', '/images/coin-sprites/4.png', '/images/coin-sprites/5.png', '/images/coin-sprites/6.png'];
       return { isOpen: true, messages, currentIndex: 0, characterName, spriteImage: candidates[Math.floor(Math.random() * candidates.length)] };

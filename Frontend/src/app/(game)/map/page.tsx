@@ -21,8 +21,8 @@ interface Scenario {
 }
 
 const scenarioCoordinates = [
-  { x: 27, y: 24, image: '/images/bgs/spodek-crop.png', imageOffsetX: '11%', imageOffsetY: '-275%', imageWidth: '50vh' },
-  { x: 63, y: 25, image: '/images/bgs/kopalnia-crop.png', imageOffsetX: '2%', imageOffsetY: '-285%', imageWidth: '50vh' },
+  { x: 27, y: 24, image: '/images/bgs/spodek-crop.png', imageOffsetX: '3%', imageOffsetY: '-325%', imageWidth: '50vh' },
+  { x: 63, y: 25, image: '/images/bgs/kopalnia-crop.png', imageOffsetX: '-6%', imageOffsetY: '-333%', imageWidth: '50vh' },
   { x: 73, y: 65, image: '/images/bgs/market-crop.png', imageOffsetX: '5.5%', imageOffsetY: '-325%', imageWidth: '64vh' },
   { x: 40, y: 80, image: '/images/spodek-crop.jpg', imageOffsetX: '0%', imageOffsetY: '-315%', imageWidth: '30vh' },
   { x: 80, y: 20, image: '/images/market-crop.jpg', imageOffsetX: '0%', imageOffsetY: '3%', imageWidth: '30vh' },
@@ -65,7 +65,7 @@ export default function MapPage() {
 
           <div className='flex items-center justify-center h-[100vh] w-full'>
             <div id="main-map" className='relative inline-block z-0'>
-              <img src="/images/map.jpg" alt="Mapa" className='block h-[100vh] w-auto z-0' />
+              <img src="/images/map.jpg" alt="Map" className='block h-[100vh] w-auto z-0' />
 
               {scenarios.map((scenario, index) => {
                 const isUnlocked = !scenario.is_locked;

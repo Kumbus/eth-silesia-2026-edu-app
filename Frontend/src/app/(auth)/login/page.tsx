@@ -42,7 +42,7 @@ export default function LoginPage() {
 			
 			const data = await res.json();
 			
-			let username = 'Gracz';
+			let username = 'Player';
 			let xp = 0
 			let level = 1
 			try {
@@ -85,10 +85,10 @@ export default function LoginPage() {
 				<div className='bg-white/80 backdrop-blur-md rounded-3xl shadow-2xl border border-white/20 p-8 md:p-12 text-center'>
 					<div className='mb-8'>
 						<h1 className='text-3xl font-black text-slate-800 tracking-tight mb-2'>
-							Witaj ponownie!
+							Welcome back!
 						</h1>
 						<p className='text-slate-500 font-medium'>
-							Zaloguj się, aby kontynuować przygodę.
+							Log in to continue your adventure.
 						</p>
 					</div>
 
@@ -101,18 +101,18 @@ export default function LoginPage() {
 									auto_select={false}
 								/>
 							) : (
-								isLoading && <div className='text-slate-400 font-bold text-sm animate-pulse'>Logowanie...</div>
+								isLoading && <div className='text-slate-400 font-bold text-sm animate-pulse'>Logging in...</div>
 							)}
 						</div>
 					</div>
 
 					<div className='mt-8 pt-6 border-t border-slate-200'>
 						<p className='text-sm text-slate-500 font-medium'>
-							Nie masz konta?{' '}
+							Don't have an account?{' '}
 							<Link
 								href='/register'
 								className='text-blue-600 font-bold hover:underline'>
-								Zarejestruj się
+								Sign up
 							</Link>
 						</p>
 					</div>

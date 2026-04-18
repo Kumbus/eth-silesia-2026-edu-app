@@ -24,12 +24,12 @@ export function middleware(request: NextRequest) {
 export const config = {
 	matcher: [
 		/*
-		 * Dopasuj wszystkie ścieżki z wyjątkiem:
-		 * - api (ścieżki API)
-		 * - _next/static (pliki statyczne Next.js)
-		 * - _next/image (obrazy optymalizowane przez Next.js)
-		 * - favicon.ico (ikona strony)
-		 * - images (Twój folder w public/ z grafikami, m.in. tłem mapy)
+		 * Match all paths except:
+		 * - api (API routes)
+		 * - _next/static (Next.js static files)
+		 * - _next/image (Next.js optimized images)
+		 * - favicon.ico (site icon)
+		 * - images (public assets, including the map background)
 		 */
 		'/((?!api|_next/static|_next/image|favicon.ico|images).*)',
 	],

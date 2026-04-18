@@ -79,7 +79,7 @@ export default function FullscreenDEX({ onClose, onSwapSuccess }: FullscreenDEXP
         }
       }
     } catch (e) {
-      console.error('Błąd pobierania eventów:', e);
+      console.error('Error fetching events:', e);
     } finally {
       setLoadingEvents(false);
       eventsLoadingRef.current = false;
@@ -117,7 +117,7 @@ export default function FullscreenDEX({ onClose, onSwapSuccess }: FullscreenDEXP
         const data = await res.json();
         if (Array.isArray(data)) setTrades(data);
       }
-    } catch (e) { console.error('Błąd pobierania historii transakcji:', e); }
+    } catch (e) { console.error('Error fetching transaction history:', e); }
   }, []);
 
   useEffect(() => {
@@ -155,7 +155,7 @@ export default function FullscreenDEX({ onClose, onSwapSuccess }: FullscreenDEXP
           setHasMoreHistory(data.length === 10);
         }
       }
-    } catch (e) { console.error('Błąd history:', e); }
+    } catch (e) { console.error('History error:', e); }
     finally {
       setLoadingHistory(false);
       loadingRef.current = false;

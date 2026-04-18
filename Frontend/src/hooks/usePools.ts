@@ -31,7 +31,7 @@ export function usePools() {
 				setPools(data);
 			}
 		} catch (e) {
-			console.error('Błąd pobierania pul płynności:', e);
+			console.error('Error fetching liquidity pools:', e);
 		} finally {
 			setLoading(false);
 		}

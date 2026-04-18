@@ -107,7 +107,7 @@ export default function LeaderboardModal({ isOpen, onClose }: { isOpen: boolean;
               <Image src='/images/icons/trophy.svg' alt='trophy' width={120} height={120} />
             </div>
             <div>
-              <h2 className='text-xl font-black text-white uppercase'>Ranking </h2>
+              <h2 className='text-xl font-black text-white uppercase'>Leaderboard</h2>
             </div>
           </div>
           <button onClick={onClose} className='p-2 hover:bg-white/10 rounded-full transition-colors text-slate-400'>
@@ -122,14 +122,14 @@ export default function LeaderboardModal({ isOpen, onClose }: { isOpen: boolean;
             className={`flex-1 py-3 px-4 rounded-xl cursor-pointer font-bold text-lg transition-all flex items-center justify-center gap-2 ${activeTab === 'xp' ? 'bg-green-600 text-white ' : 'text-slate-500 hover:bg-white/5'
               }`}>
             <Star size={20} fill={activeTab === 'xp' ? 'currentColor' : 'none'} />
-            Ranking XP
+            XP Ranking
           </button>
           <button
             onClick={() => setActiveTab('trading')}
             className={`flex-1 py-3 px-4 cursor-pointer rounded-xl font-bold text-lg transition-all flex items-center justify-center gap-2 ${activeTab === 'trading' ? 'bg-pink-600 text-white shadow-lg shadow-pink-900/40' : 'text-slate-500 hover:bg-white/5'
               }`}>
             <Coins size={24} />
-            Ranking Trading
+            Trading Ranking
           </button>
         </div>
 
@@ -161,9 +161,9 @@ export default function LeaderboardModal({ isOpen, onClose }: { isOpen: boolean;
                       )}
                     </div>
                     <div>
-                      <p className='font-bold text-white text-lg'>{item.full_name || 'Gracz'}</p>
+                      <p className='font-bold text-white text-lg'>{item.full_name || 'Player'}</p>
                       {activeTab === 'xp' && (
-                        <p className='text-md font-bold text-slate-200'>Poziom {item.level}</p>
+                        <p className='text-md font-bold text-slate-200'>Level {item.level}</p>
                       )}
                     </div>
                   </div>
@@ -191,7 +191,7 @@ export default function LeaderboardModal({ isOpen, onClose }: { isOpen: boolean;
           {loading && (
             <div className='py-8 flex items-center justify-center gap-3 text-slate-500'>
               <Loader2 className='animate-spin' size={24} />
-              <span className='font-bold text-sm tracking-wide uppercase'>Ładowanie...</span>
+              <span className='font-bold text-sm tracking-wide uppercase'>Loading...</span>
             </div>
           )}
 
@@ -199,7 +199,7 @@ export default function LeaderboardModal({ isOpen, onClose }: { isOpen: boolean;
           {!loading && items.length === 0 && (
             <div className='flex-1 flex flex-col items-center justify-center py-20 opacity-30'>
               <Trophy size={64} className='mb-4' />
-              <p className='font-bold text-lg'>Brak danych</p>
+              <p className='font-bold text-lg'>No data</p>
             </div>
           )}
         </div>

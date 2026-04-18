@@ -36,7 +36,7 @@ export default function QuizPage({ params }: QuizPageProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showResults, setShowResults] = useState(false);
   const [hasPassed, setHasPassed] = useState(false);
-  const [scoreText, setScoreText] = useState('Odpowiedzi zostały zapisane!');
+  const [scoreText, setScoreText] = useState('Your answers have been saved!');
 
   const [quizPassedBefore, setQuizPassedBefore] = useState(false);
   const [bestScore, setBestScore] = useState<number | null>(null);
@@ -47,7 +47,7 @@ export default function QuizPage({ params }: QuizPageProps) {
         const token = Cookies.get('access_token');
         const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
 
-        // Pobierz progres scenariusza z api
+        // Fetch scenario progress from the API
         const scenarioRes = await fetch(`http://localhost:8000/api/scenarios/${id}`, { headers });
         if (scenarioRes.ok) {
           const scenarioData = await scenarioRes.json();
@@ -94,8 +94,8 @@ export default function QuizPage({ params }: QuizPageProps) {
       if (res.ok) {
         const result = await res.json();
         if (result.score !== undefined) {
-          // W wypadku gdy backend zwróci klucz 'score'
-          setScoreText(`${result.score} na 100`);
+          // When the backend returns the 'score' key
+          setScoreText(`${result.score} out of 100`);
         }
         if (result.passed !== undefined) {
           setHasPassed(result.passed);
@@ -149,7 +149,7 @@ export default function QuizPage({ params }: QuizPageProps) {
   if (quizQuestions.length === 0) {
     return (
       <div className='flex-1 flex items-center justify-center'>
-        <p className='text-zinc-500'>Brak materiałów quizowych.</p>
+        <p className='text-zinc-500'>No quiz materials available.</p>
       </div>
     );
   }
@@ -165,7 +165,7 @@ export default function QuizPage({ params }: QuizPageProps) {
           <div className="bg-emerald-100 text-emerald-800 p-4 rounded-xl font-medium flex items-center gap-3 border-2 border-emerald-200 animate-in fade-in duration-300">
             <CheckCircle2 className="text-emerald-500 shrink-0" size={28} />
             <p>
-              Zdałeś ten test za poprzednio uzyskując <strong className="font-extrabold text-emerald-900">{bestScore}%</strong> poprawnych odpowiedzi. Rozwiązujesz sprawdzian dla powtórki wiedzy.
+              You passed this test previously with <strong className="font-extrabold text-emerald-900">{bestScore}%</strong> correct answers. You are retaking it for review.
             </p>
           </div>
         )*/}
@@ -178,9 +178,9 @@ export default function QuizPage({ params }: QuizPageProps) {
             }}></div>
         </div>
         <p className='text-right text-sm text-slate-500 font-bold uppercase tracking-wider'>
-          Krok 2: Quiz{' '}
+          Step 2: Quiz{' '}
           {showResults
-            ? '(Zakończony)'
+            ? '(Completed)'
             : `(${currentIndex + 1}/${quizQuestions.length})`}
         </p>
 
@@ -223,10 +223,10 @@ export default function QuizPage({ params }: QuizPageProps) {
                   : ''
                   }`}>
                 {isSubmitting
-                  ? 'Wysyłanie...'
+                  ? 'Submitting...'
                   : currentIndex + 1 < quizQuestions.length
-                    ? 'Dalej'
-                    : 'Zakończ quiz'}{' '}
+                    ? 'Next'
+                    : 'Finish quiz'}{' '}
                 {!isSubmitting && <ArrowRight size={20} />}
               </button>
             </div>
@@ -235,10 +235,10 @@ export default function QuizPage({ params }: QuizPageProps) {
           <div className='bg-white p-10 rounded-3xl shadow-xl border-4 border-slate-200 text-center animate-in zoom-in-95 duration-300'>
             <Trophy size={64} className={`mx-auto mb-6 ${hasPassed ? 'text-yellow-400' : 'text-slate-400'}`} />
             <h2 className='text-3xl font-extrabold text-slate-800 mb-2'>
-              {hasPassed ? 'Quiz Ukończony Pomyślnie!' : 'Niestety, quiz niezaliczony.'}
+              {hasPassed ? 'Quiz Completed Successfully!' : 'Unfortunately, you did not pass the quiz.'}
             </h2>
             <p className='text-slate-600 mb-8 text-lg'>
-              Twój wynik to:{' '}
+              Your score is:{' '}
               <span className={`font-bold ${hasPassed ? 'text-purple-600' : 'text-red-500'}`}>
                 {scoreText}
               </span>
@@ -248,13 +248,13 @@ export default function QuizPage({ params }: QuizPageProps) {
               <Link
                 href={`/location/${id}/task`}
                 className='inline-flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-white px-8 py-4 rounded-xl font-bold text-lg shadow-[0_6px_0_rgb(5,150,105)] active:translate-y-1 active:shadow-none transition-all'>
-                Zadanie Praktyczne <ArrowRight size={24} />
+                Practical Task <ArrowRight size={24} />
               </Link>
             ) : (
               <button
                 onClick={restartQuiz}
                 className='inline-flex items-center gap-2 bg-red-500 hover:bg-red-400 text-white px-8 py-4 rounded-xl font-bold text-lg shadow-[0_6px_0_rgb(220,38,38)] active:translate-y-1 active:shadow-none transition-all'>
-                Spróbuj Ponownie <ArrowRight size={24} />
+                Try Again <ArrowRight size={24} />
               </button>
             )}
           </div>

@@ -15,8 +15,8 @@ export default async function LocationStartPage({ params }: LocationPageProps) {
   const token = cookieStore.get('access_token')?.value;
 
   let location = {
-    title: 'Nieznana lokacja',
-    description: 'Przygotuj się na nowe wyzwanie! Rozpocznij tutorial by dowiedzieć się więcej.',
+    title: 'Unknown Location',
+    description: 'Get ready for a new challenge! Start the tutorial to learn more.',
     themeColor: 'slate',
   };
 
@@ -28,7 +28,7 @@ export default async function LocationStartPage({ params }: LocationPageProps) {
     if (res.ok) {
       const data = await res.json();
       location = {
-        title: data.title || 'Nieznana lokacja',
+        title: data.title || 'Unknown Location',
         description: data.description || location.description,
         themeColor: 'sky',
       };
@@ -54,7 +54,7 @@ export default async function LocationStartPage({ params }: LocationPageProps) {
         </p>
 
         <div className='flex flex-col sm:flex-row justify-center items-center gap-4 sm:gap-6 mb-12'>
-          <PlayButton href={`/location/${id}/tutorial`}>Rozpocznij</PlayButton>
+          <PlayButton href={`/location/${id}/tutorial`}>Start</PlayButton>
         </div>
       </Modal>
       <div />

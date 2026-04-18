@@ -45,11 +45,11 @@ export const REAL_MIN_IN_MS = 60 * 1000;
 export const STABLES = ['USDC', 'USDT', 'DAI'];
 
 export function buildCandles(trades: TradeRecord[], coinSymbol: string, coins: Coin[]): Candle[] {
-	const bucketSize = 60 * 1000; // 1 minuta
+	const bucketSize = 60 * 1000; // 1 minute
 	const now = Math.floor(Date.now() / bucketSize) * bucketSize;
-	const startTime = now - 59 * bucketSize; // 60 minut wstecz (włącznie z aktualną)
+	const startTime = now - 59 * bucketSize; // 60 minutes back (including the current one)
 
-	// Pobierz aktualną cenę monety jako punkt odniesienia (fallback)
+	// Use the coin's current price as a fallback reference point
 	const coin = coins.find(c => c.symbol === coinSymbol);
 	const initialPrice = coin && coin.price ? Number(coin.price) : 1;
 
@@ -60,7 +60,7 @@ export function buildCandles(trades: TradeRecord[], coinSymbol: string, coins: C
 		}));
 	}
 
-	// 1. Przetwórz wszystkie transakcje na punkty cenowe w USD
+	// 1. Convert all trades into USD price points
 	const points: { time: number; price: number }[] = trades
 		.map(t => {
 			const fromAm = Math.abs(parseFloat(t.from_amount));
@@ -88,9 +88,9 @@ export function buildCandles(trades: TradeRecord[], coinSymbol: string, coins: C
 			}
 			return { time: new Date(t.created_at).getTime(), price: normalizedPrice };
 		})
-		.filter((v): v is { time: number; price: number } => v !== null && v.time >= startTime - bucketSize); // Bierzemy trochę więcej danych do inita
+		.filter((v): v is { time: number; price: number } => v !== null && v.time >= startTime - bucketSize); // Include a little extra data for initialization
 
-	// 2. Grupuj punkty w kubełki minutowe
+	// 2. Group points into minute buckets
 	const buckets = new Map<number, number[]>();
 	points.forEach(p => {
 		const bucketTime = Math.floor(p.time / bucketSize) * bucketSize;
@@ -98,11 +98,11 @@ export function buildCandles(trades: TradeRecord[], coinSymbol: string, coins: C
 		buckets.get(bucketTime)!.push(p.price);
 	});
 
-	// 3. Generuj 60 świec, wypełniając luki poprzednią ceną
+	// 3. Generate 60 candles, filling gaps with the previous price
 	const candles: Candle[] = [];
 	let lastClose = initialPrice;
 
-	// Znajdź pierwszą dostępną cenę przed oknem czasowym dla lepszego startu
+	// Find the first available price before the time window for a better starting point
 	const preWindowPoints = points.filter(p => p.time < startTime).sort((a,b) => b.time - a.time);
 	if (preWindowPoints.length > 0) {
 		lastClose = preWindowPoints[0].price;
@@ -124,7 +124,7 @@ export function buildCandles(trades: TradeRecord[], coinSymbol: string, coins: C
 			});
 			lastClose = close;
 		} else {
-			// Brak transakcji w tej minucie - rysujemy "płaską" świecę o cenie z poprzedniej minuty
+			// No trades in this minute - draw a flat candle using the previous minute's price
 			candles.push({
 				time,
 				o: lastClose,

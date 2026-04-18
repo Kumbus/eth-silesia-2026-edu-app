@@ -14,10 +14,10 @@ export default function UserLedger({ trades, loading, hasMore, lastHistoryRef }:
 	return (
 		<div className='flex-1 flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-400'>
 			<div className='grid grid-cols-[1.5fr_1.5fr_1fr_1fr] px-6 py-4 text-[10px] text-slate-500 font-bold uppercase tracking-widest border-b border-white/10 bg-[#0d0f14]/50'>
-				<span>Z (From)</span>
-				<span>Na (To)</span>
-				<span className='text-right'>Nagroda</span>
-				<span className='text-right'>Data & Czas</span>
+				<span>From</span>
+				<span>To</span>
+				<span className='text-right'>Reward</span>
+				<span className='text-right'>Date & Time</span>
 			</div>
 			<div className='flex-1 overflow-y-auto custom-scrollbar divide-y divide-white/5 bg-[#111318]/10'>
 				{trades.map((t, idx) => (

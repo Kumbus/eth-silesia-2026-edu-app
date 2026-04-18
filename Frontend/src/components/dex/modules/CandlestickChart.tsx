@@ -13,7 +13,7 @@ export default function CandlestickChart({ candles }: CandlestickChartProps) {
 	if (candles.length === 0) {
 		return (
 			<div className='w-full h-full flex items-center justify-center text-slate-600 text-sm'>
-				Brak danych rynkowych
+				No market data
 			</div>
 		);
 	}
