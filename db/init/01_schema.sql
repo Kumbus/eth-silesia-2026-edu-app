@@ -57,6 +57,8 @@ CREATE TABLE users (
     wallet_address    varchar(255) UNIQUE,
     xp                float        NOT NULL DEFAULT 0.0,
     level             integer      NOT NULL DEFAULT 1,
+    login_streak      integer      NOT NULL DEFAULT 0,
+    last_login_at     timestamptz,
     actor_id          uuid         UNIQUE REFERENCES actors(id) ON DELETE SET NULL
 );
 CREATE INDEX idx_users_email    ON users (email);

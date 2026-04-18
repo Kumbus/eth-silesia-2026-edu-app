@@ -55,3 +55,15 @@ async def ensure_agent_loop_schema(connection: AsyncConnection) -> None:
             """
         )
     )
+
+
+async def ensure_login_streak_schema(connection: AsyncConnection) -> None:
+    await connection.execute(
+        text(
+            """
+            ALTER TABLE users
+                ADD COLUMN IF NOT EXISTS login_streak integer NOT NULL DEFAULT 0,
+                ADD COLUMN IF NOT EXISTS last_login_at timestamptz NULL
+            """
+        )
+    )
