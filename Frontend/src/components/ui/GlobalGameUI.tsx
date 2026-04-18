@@ -1,6 +1,6 @@
 'use client';
 
-import { Coins, LogOut, Map, Settings, Smartphone, Star, User } from 'lucide-react';
+import { Coins, DollarSign, LogOut, Map, Settings, Smartphone, Star, User } from 'lucide-react';
 import { useSmartphoneStore } from '@/store/useSmartphoneStore';
 import CharacterDialog from '@/components/character/CharacterDialog';
 import SmartphoneModal from '../smartphone/SmartphoneModal';
@@ -137,36 +137,43 @@ export default function GlobalGameUI() {
           <img src="/images/icons/trophy.svg" alt="Mapa" className="w-16 h-16" />
         </IconWrapper>
       </div>
+      <div className='fixed bottom-6 right-6 z-[80] flex items-end'>
+        <IconWrapper onClick={handleLogout} title='Wyloguj się'>
+          <img src="/images/icons/door.svg" alt="Wyloguj" className="w-16 h-16" />
+        </IconWrapper>
+      </div>
       <SmartphoneModal />
       <LeaderboardModal isOpen={isLeaderboardOpen} onClose={() => setIsLeaderboardOpen(false)} />
       <CharacterDialog />
       {isLoggedIn && (
-        <div className='fixed top-4 left-4 z-[80] flex items-start gap-4'>
+        <div className='fixed top-8 left-4 z-[80] flex items-start gap-4'>
           {/* Profile and Badges Container */}
           <div className='flex flex-col items-start gap-2'>
             <div
               onClick={() => setIsBadgesOpen(!isBadgesOpen)}
-              className='group cursor-pointer flex items-center gap-3 bg-white/90 backdrop-blur-md p-2 pr-4 rounded-2xl shadow-lg border-2 border-slate-100 hover:border-blue-400 transition-all active:scale-95'>
-              <div className='relative w-10 h-10 bg-gradient-to-br from-blue-400 to-blue-600 rounded-xl flex items-center justify-center text-white font-bold shadow-inner overflow-hidden uppercase'>
+              className='ml-[40px] group cursor-pointer flex items-center gap-3 bg-[#8a5a3a]  backdrop-blur-md p-2 pr-4 rounded-2xl shadow-lg hover:border-blue-400 transition-all active:scale-95'>
+              <div className='absolute border-[#b86e3d] border-[6px] left-[-20px] w-16 h-16 bg-gradient-to-br from-blue-400 to-blue-600 rounded-full flex items-center justify-center text-white font-bold shadow-inner uppercase'>
                 {avatarUrl ? (
-                  <img src={avatarUrl} alt='Avatar' className='w-full h-full object-cover' />
+                  <img src={avatarUrl} alt='Avatar' className='w-full rounded-full h-full object-cover' />
                 ) : (
-                  <User size={20} />
+                  <User className='rounded-full' size={20} />
                 )}
+                <div className='absolute bg-[#8a5a3a] w-[30px] h-[30px] rounded-full text-center font-black border-5 leading-5 bottom-[-16px] right-[-6px] border-[#b86e3d] '>{level}</div>
+
               </div>
-              <div className='flex flex-col'>
+              <div className='flex flex-col pl-[50px]'>
                 <div className='flex items-center gap-1.5'>
-                  <span className='text-xs font-bold text-slate-400 uppercase tracking-wider'>
-                    {username} (Lvl {level})
+                  <span className='text-sm font-bold text-white uppercase tracking-wider'>
+                    {username}
                   </span>
-                  <ChevronDown size={14} className={`text-slate-400 transition-transform ${isBadgesOpen ? 'rotate-180' : ''}`} />
+                  <ChevronDown size={14} className={`text-white transition-transform ${isBadgesOpen ? 'rotate-180' : ''}`} />
                 </div>
                 <div className='flex items-center gap-3'>
                   <span className='flex items-center gap-1 text-sm font-bold text-amber-500'>
                     <Star size={14} className='fill-amber-500' /> {xp} XP
                   </span>
-                  <span className='flex items-center gap-1 text-sm font-bold text-slate-700'>
-                    <Coins size={14} className='text-emerald-500' /> ${balance.toLocaleString()}
+                  <span className='flex items-center gap-1 text-sm font-bold text-white'>
+                    <DollarSign size={14} className='text-emerald-500' /> {balance.toLocaleString()}
                   </span>
                 </div>
               </div>
@@ -215,12 +222,6 @@ export default function GlobalGameUI() {
             )}
           </div>
 
-          <div
-            onClick={handleLogout}
-            title="Wyloguj się"
-            className='cursor-pointer w-10 h-10 bg-gradient-to-br from-blue-400 to-blue-600 rounded-xl flex items-center justify-center text-white font-bold shadow-inner hover:scale-110 hover:shadow-lg active:scale-95 transition-all'>
-            <LogOut size={20} />
-          </div>
         </div>
       )}
     </>
