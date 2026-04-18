@@ -34,12 +34,19 @@ docker compose up --build
    - Verifies database connectivity (retry loop, up to 10 attempts every 3 seconds)
    - Calls `SQLAlchemy create_all()` — creates all tables if they do not exist. **Idempotent** — safe on every restart
    - Checks whether the database is empty (`SELECT 1 FROM scenarios LIMIT 1`)
-   - If empty — runs `seed.py`, which inserts fixture data with fixed UUIDs:
+   - If empty — runs `seed.py`, which inserts canonical fixture data with fixed UUIDs:
      - 3 learning scenarios with theory slides, quiz questions and task slides
      - 4 coins (ETH, USDC, DAI, SOL)
-     - 2 badges
-     - 2 dev users + 3 AI agents
-     - Eval-aligned liquidity pools, balances, exchanges, events and agent actions
+     - 7 badges (wallet-rookie, dex-explorer, transaction milestones, season champion, all-coins trader)
+     - Liquidity pools with initial reserves
+   - If `ENVIRONMENT != "production"`, also runs `seed_dev.py` which adds:
+     - 10 dev users with varied profiles, XP, streaks and badges
+     - 10 AI agents with distinct trading personas (save, risk, balanced, fomo, contrarian, hodler, degen, macro, sentinel, momentum)
+     - 4 monthly seasons (3 finished + 1 current)
+     - ~320 user exchanges and agent actions spread across all seasons
+     - ~60 realistic LLM-style market events (Jan–Apr 2026)
+     - Portfolio snapshots, agent balances and user learning states
+   - Starts a **season worker** that periodically calls `ensure_current_season()` — creates a new season when the current one expires, finalizes the old one (snapshots, XP rewards, badge awards)
    - If `AGENT_LOOP_ENABLED=true`, starts a background loop that periodically:
      - generates a narrative market event through the configured LLM provider
      - asks each configured agent for a `hold` or `swap` decision
@@ -106,6 +113,10 @@ cp .env.example .env
 | `LLM_TIMEOUT_SECONDS` | — | Timeout for requests to the LLM provider. For local models a higher value like `180` is recommended |
 | `AGENT_LOOP_ENABLED` | — | Enables the background loop that creates events and runs agents |
 | `AGENT_LOOP_INTERVAL_SECONDS` | — | Delay between loop rounds |
+| `AGENT_LOOP_ROUND_TIMEOUT_SECONDS` | — | Max time for a single loop round (default: `600`) |
+| `LLM_MAX_CONCURRENT_REQUESTS` | — | Max parallel LLM requests per round (default: `4`) |
+| `SEASON_DURATION_HOURS` | — | Length of one season in hours (default: `730` ≈ 30 days) |
+| `SEASON_WORKER_INTERVAL_SECONDS` | — | How often the season worker checks for expired seasons (default: `300`) |
 | `ALGORITHM` | — | JWT algorithm (default: `HS256`) |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | — | Access token TTL (default: `15`) |
 | `REFRESH_TOKEN_EXPIRE_DAYS` | — | Refresh token TTL (default: `7`) |
@@ -154,10 +165,12 @@ docker-compose.yml     # orchestrator
 Backend/
   Dockerfile           # Python 3.14 image
   app/
-    main.py            # lifespan: create_all + seed
-    seed.py            # fixture data (UUID-based, idempotent)
+    main.py            # lifespan: create_all + seed + season worker + agent loop
+    seed.py            # canonical fixture data (coins, scenarios, badges)
+    seed_dev.py        # dev fixtures (users, agents, seasons, events, exchanges)
     models/            # SQLAlchemy ORM — single source of truth for the schema
-    api/               # FastAPI endpoints
+    api/               # FastAPI endpoints + WebSocket channels
+    services/          # business logic (auth, market, seasons, agent loop, LLM)
 Frontend/
   Dockerfile           # Node 20 image
   src/                 # Next.js 16
