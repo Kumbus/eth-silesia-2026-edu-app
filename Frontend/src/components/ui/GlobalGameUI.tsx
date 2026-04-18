@@ -1,28 +1,23 @@
 "use client";
 
 import {
-  Coins,
+  Award,
+  ChevronDown,
   DollarSign,
-  LogOut,
-  Map,
-  Settings,
-  Smartphone,
+  Flame,
   Star,
   User,
 } from "lucide-react";
-import { useSmartphoneStore } from "@/store/useSmartphoneStore";
-import CharacterDialog from "@/components/character/CharacterDialog";
-import SmartphoneModal from "../smartphone/SmartphoneModal";
-import LeaderboardModal from "./LeaderboardModal";
-import Link from "next/link";
-import { useUserStore } from "@/store/useUserStore";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useCallback } from "react";
-import { Trophy } from "lucide-react";
-import { fetchApi } from "@/lib/api";
-import { Award, ChevronDown } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import CharacterDialog from "@/components/character/CharacterDialog";
 import IconWrapper from "@/components/ui/IconWrapper";
 import NumberDisplay from "@/components/ui/NumberDisplay";
+import { fetchApi } from "@/lib/api";
+import { useSmartphoneStore } from "@/store/useSmartphoneStore";
+import { useUserStore } from "@/store/useUserStore";
+import SmartphoneModal from "../smartphone/SmartphoneModal";
+import LeaderboardModal from "./LeaderboardModal";
 
 interface UserBadge {
   id: string;
@@ -33,6 +28,41 @@ interface UserBadge {
   icon_url: string | null;
   earned_at: string;
 }
+
+interface UserProfileResponse {
+  xp?: number;
+  level?: number;
+  username?: string;
+  full_name?: string;
+  avatar_url?: string | null;
+  login_streak?: number;
+}
+
+interface ScenarioSummary {
+  order?: number;
+  progress?: {
+    task_passed?: boolean;
+  };
+}
+
+type UserDataUpdate = {
+  xp?: number;
+  level?: number;
+  username?: string;
+  avatarUrl?: string | null;
+  loginStreak?: number;
+};
+
+type GoogleAccountsWindow = Window & {
+  google?: {
+    accounts?: {
+      id?: {
+        disableAutoSelect?: () => void;
+        cancel?: () => void;
+      };
+    };
+  };
+};
 
 function GoogleSafeAvatar({
   src,
@@ -69,6 +99,7 @@ export default function GlobalGameUI() {
     level,
     username,
     avatarUrl,
+    loginStreak,
     isLoggedIn,
     logout,
     setUserData,
@@ -82,14 +113,17 @@ export default function GlobalGameUI() {
       // 1. Sync the user profile (XP, level, etc.)
       const userRes = (await fetchApi("/api/users/me")) as Response;
       if (userRes.ok) {
-        const userData = await userRes.json();
-        const updatePayload: any = {};
+        const userData = (await userRes.json()) as UserProfileResponse;
+        const updatePayload: UserDataUpdate = {};
         if (userData.xp !== undefined) updatePayload.xp = userData.xp;
         if (userData.level !== undefined) updatePayload.level = userData.level;
         if (userData.username) updatePayload.username = userData.username;
         if (userData.full_name) updatePayload.username = userData.full_name; // Use full name if available
         if (userData.avatar_url !== undefined)
           updatePayload.avatarUrl = userData.avatar_url;
+        if (userData.login_streak !== undefined) {
+          updatePayload.loginStreak = userData.login_streak;
+        }
 
         if (Object.keys(updatePayload).length > 0) {
           setUserData(updatePayload);
@@ -104,7 +138,7 @@ export default function GlobalGameUI() {
         const usdData = await usdTotalRes.json();
         if (usdData.total_usd !== undefined) {
           const totalAmount = parseFloat(usdData.total_usd);
-          if (!isNaN(totalAmount)) {
+          if (!Number.isNaN(totalAmount)) {
             setUserData({ balance: totalAmount });
           }
         }
@@ -113,9 +147,9 @@ export default function GlobalGameUI() {
       // 3. Check whether scenario 3 (order=3) is completed -> unlock the exchange
       const scenariosRes = (await fetchApi("/api/scenarios")) as Response;
       if (scenariosRes.ok) {
-        const scenarios = await scenariosRes.json();
+        const scenarios = (await scenariosRes.json()) as ScenarioSummary[];
         if (Array.isArray(scenarios)) {
-          const scenario3 = scenarios.find((s: any) => s.order === 3);
+          const scenario3 = scenarios.find((s) => s.order === 3);
           if (scenario3?.progress?.task_passed) {
             setDexUnlocked(true);
           }
@@ -157,10 +191,9 @@ export default function GlobalGameUI() {
 
     // Reset Google auto-select state and cancel any pending prompts (FedCM)
     try {
-      if (typeof window !== "undefined" && (window as any).google) {
-        (window as any).google.accounts.id.disableAutoSelect();
-        (window as any).google.accounts.id.cancel();
-      }
+      const googleWindow = window as GoogleAccountsWindow;
+      googleWindow.google?.accounts?.id?.disableAutoSelect?.();
+      googleWindow.google?.accounts?.id?.cancel?.();
     } catch (e) {
       console.error("Google session reset error:", e);
     }
@@ -214,7 +247,8 @@ export default function GlobalGameUI() {
         <div className="fixed top-8 left-4 z-[80] flex items-start gap-4">
           {/* Profile and Badges Container */}
           <div className="flex flex-col items-start gap-2">
-            <div
+            <button
+              type="button"
               onClick={() => setIsBadgesOpen(!isBadgesOpen)}
               className="ml-[40px] group cursor-pointer flex items-center gap-3 bg-[#8a5a3a]  backdrop-blur-md p-2 pr-4 rounded-2xl shadow-lg hover:border-blue-400 transition-all active:scale-95"
             >
@@ -250,9 +284,18 @@ export default function GlobalGameUI() {
                     <DollarSign size={14} className="text-emerald-500" />{" "}
                     <NumberDisplay value={balance} />
                   </span>
+                  {loginStreak > 0 && (
+                    <span className="flex items-center gap-1 text-sm font-bold text-orange-400">
+                      <Flame
+                        size={14}
+                        className="fill-orange-400 text-orange-500"
+                      />{" "}
+                      {loginStreak}
+                    </span>
+                  )}
                 </div>
               </div>
-            </div>
+            </button>
 
             {/* Badges Cabinet */}
             {isBadgesOpen && (

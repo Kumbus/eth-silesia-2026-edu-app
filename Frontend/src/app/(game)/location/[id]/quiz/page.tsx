@@ -1,12 +1,12 @@
-'use client';
+"use client";
 
-import { use, useEffect, useState } from 'react';
-import Link from 'next/link';
-import { ArrowRight, CheckCircle2, XCircle, Trophy, Loader2 } from 'lucide-react';
-import Cookies from 'js-cookie';
-import LocationBackground from '@/components/shared/LocationBackground';
-import Modal from '@/components/ui/Modal';
-import Image from 'next/image';
+import Cookies from "js-cookie";
+import { ArrowRight, Loader2 } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { use, useEffect, useState } from "react";
+import LocationBackground from "@/components/shared/LocationBackground";
+import Modal from "@/components/ui/Modal";
 
 interface Answer {
   id: string;
@@ -33,23 +33,30 @@ export default function QuizPage({ params }: QuizPageProps) {
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
-  const [userAnswers, setUserAnswers] = useState<{ question_id: string; answer_id: string }[]>([]);
+  const [userAnswers, setUserAnswers] = useState<
+    { question_id: string; answer_id: string }[]
+  >([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showResults, setShowResults] = useState(false);
   const [hasPassed, setHasPassed] = useState(false);
-  const [scoreText, setScoreText] = useState('Your answers have been saved!');
+  const [scoreText, setScoreText] = useState("Your answers have been saved!");
 
-  const [quizPassedBefore, setQuizPassedBefore] = useState(false);
-  const [bestScore, setBestScore] = useState<number | null>(null);
+  const [_quizPassedBefore, setQuizPassedBefore] = useState(false);
+  const [_bestScore, setBestScore] = useState<number | null>(null);
 
   useEffect(() => {
     const fetchQuizAndProgress = async () => {
       try {
-        const token = Cookies.get('access_token');
-        const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
+        const token = Cookies.get("access_token");
+        const headers = token
+          ? { Authorization: `Bearer ${token}` }
+          : undefined;
 
         // Fetch scenario progress from the API
-        const scenarioRes = await fetch(`http://localhost:8000/api/scenarios/${id}`, { headers });
+        const scenarioRes = await fetch(
+          `http://localhost:8000/api/scenarios/${id}`,
+          { headers },
+        );
         if (scenarioRes.ok) {
           const scenarioData = await scenarioRes.json();
           if (scenarioData.progress) {
@@ -62,15 +69,20 @@ export default function QuizPage({ params }: QuizPageProps) {
           }
         }
 
-        const res = await fetch(`http://localhost:8000/api/scenarios/${id}/quiz`, { headers });
+        const res = await fetch(
+          `http://localhost:8000/api/scenarios/${id}/quiz`,
+          { headers },
+        );
         if (res.ok) {
           const data: Question[] = await res.json();
           data.sort((a, b) => a.order - b.order);
-          data.forEach(q => q.answers?.sort((a, b) => a.order - b.order));
+          data.forEach((q) => {
+            q.answers?.sort((a, b) => a.order - b.order);
+          });
           setQuizQuestions(data);
         }
       } catch (e) {
-        console.error('Failed to fetch quiz details', e);
+        console.error("Failed to fetch quiz details", e);
       } finally {
         setIsLoading(false);
       }
@@ -79,18 +91,23 @@ export default function QuizPage({ params }: QuizPageProps) {
     fetchQuizAndProgress();
   }, [id]);
 
-  const submitQuiz = async (finalAnswers: { question_id: string; answer_id: string }[]) => {
+  const submitQuiz = async (
+    finalAnswers: { question_id: string; answer_id: string }[],
+  ) => {
     setIsSubmitting(true);
     try {
-      const token = Cookies.get('access_token');
-      const res = await fetch(`http://localhost:8000/api/scenarios/${id}/quiz/submit`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      const token = Cookies.get("access_token");
+      const res = await fetch(
+        `http://localhost:8000/api/scenarios/${id}/quiz/submit`,
+        {
+          method: "POST",
+          headers: { 
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({ answers: finalAnswers }),
         },
-        body: JSON.stringify({ answers: finalAnswers }),
-      });
+      );
 
       if (res.ok) {
         const result = await res.json();
@@ -103,7 +120,7 @@ export default function QuizPage({ params }: QuizPageProps) {
         }
       }
     } catch (error) {
-      console.error('Quiz submit error:', error);
+      console.error("Quiz submit error:", error);
     } finally {
       setIsSubmitting(false);
       setShowResults(true);
@@ -140,17 +157,17 @@ export default function QuizPage({ params }: QuizPageProps) {
 
   if (isLoading) {
     return (
-      <div className='relative z-30 flex-1 flex items-center justify-center'>
+      <div className="relative z-30 flex-1 flex items-center justify-center">
         <LocationBackground slug={slug} />
-        <Loader2 className='w-12 h-12 animate-spin text-purple-500' />
+        <Loader2 className="w-12 h-12 animate-spin text-purple-500" />
       </div>
     );
   }
 
   if (quizQuestions.length === 0) {
     return (
-      <div className='flex-1 flex items-center justify-center'>
-        <p className='text-zinc-500'>No quiz materials available.</p>
+      <div className="flex-1 flex items-center justify-center">
+        <p className="text-zinc-500">No quiz materials available.</p>
       </div>
     );
   }
@@ -158,10 +175,9 @@ export default function QuizPage({ params }: QuizPageProps) {
   const currentQuestion = quizQuestions[currentIndex];
 
   return (
-    <div className='relative z-50 flex-1 flex flex-col items-center justify-center p-6 overflow-y-auto pb-24'>
+    <div className="relative z-50 flex-1 flex flex-col items-center justify-center p-6 overflow-y-auto pb-24">
       <LocationBackground slug={slug} />
-      <Modal className='w-3xl '>
-
+      <Modal className="w-3xl ">
         {/* !showResults && quizPassedBefore && (
           <div className="bg-emerald-100 text-emerald-800 p-4 rounded-xl font-medium flex items-center gap-3 border-2 border-emerald-200 animate-in fade-in duration-300">
             <CheckCircle2 className="text-emerald-500 shrink-0" size={28} />
@@ -171,38 +187,40 @@ export default function QuizPage({ params }: QuizPageProps) {
           </div>
         )*/}
 
-        <div className='w-full h-3 rounded-full overflow-hidden'>
+        <div className="w-full h-3 rounded-full overflow-hidden">
           <div
-            className='bg-purple-500 h-full rounded-full transition-all duration-500'
+            className="bg-purple-500 h-full rounded-full transition-all duration-500"
             style={{
               width: `${showResults ? 100 : 33 + (currentIndex / quizQuestions.length) * 33}%`,
-            }}></div>
+            }}
+          ></div>
         </div>
-        
 
         {!showResults ? (
-          <div className='p-8 rounded-3xl'>
-            <h2 className='text-2xl font-bold text-white mb-8 text-center'>
+          <div className="p-8 rounded-3xl">
+            <h2 className="text-2xl font-bold text-white mb-8 text-center">
               {currentQuestion.content}
             </h2>
 
-            <div className='space-y-4'>
+            <div className="space-y-4">
               {currentQuestion.answers.map((option, index) => {
                 let btnClass =
-                  'w-full text-left p-4 rounded-xl border-2 font-medium transition-all ';
+                  "w-full text-left p-4 rounded-xl text-lg border-2 font-bold transition-all ";
 
                 btnClass +=
                   selectedAnswer === index
-                    ? 'bg-purple-50 text-purple-900'
-                    : 'text-white';
+                    ? "bg-purple-50 text-black"
+                    : "text-white border-0";
 
                 return (
                   <button
                     key={option.id}
+                    type="button"
                     disabled={isSubmitting}
                     onClick={() => setSelectedAnswer(index)}
-                    className={btnClass}>
-                    <div className='flex items-center justify-between'>
+                    className={btnClass}
+                  >
+                    <div className="flex items-center justify-between">
                       <span>{option.content}</span>
                     </div>
                   </button>
@@ -210,32 +228,44 @@ export default function QuizPage({ params }: QuizPageProps) {
               })}
             </div>
 
-            <div className='mt-8 pt-6 flex justify-end'>
+            <div className="mt-8 pt-6 flex justify-end">
               <button
+                type="button"
                 onClick={handleNext}
                 disabled={selectedAnswer === null || isSubmitting}
-                className={`flex items-center gap-2 cursor-pointer bg-white text-black text-lg px-8 py-3 rounded-xl font-bold transition-colors ${selectedAnswer === null || isSubmitting
-                  ? 'opacity-50 cursor-not-allowed'
-                  : ''
-                  }`}>
+                className={`flex items-center gap-2 cursor-pointer bg-white text-black text-lg px-8 py-3 rounded-xl font-bold transition-colors ${
+                  selectedAnswer === null || isSubmitting
+                    ? "opacity-50 cursor-not-allowed"
+                    : ""
+                }`}
+              >
                 {isSubmitting
-                  ? 'Submitting...'
+                  ? "Submitting..."
                   : currentIndex + 1 < quizQuestions.length
-                    ? 'Next'
-                    : 'Finish quiz'}{' '}
+                    ? "Next"
+                    : "Finish quiz"}{" "}
                 {!isSubmitting && <ArrowRight size={20} />}
               </button>
             </div>
           </div>
         ) : (
-          <div className=' p-10 rounded-3xl flex flex-col items-center text-center animate-in zoom-in-95 duration-300'>
-            <Image  alt="trophy" src="/images/icons/trophy.svg" width={64} height={64} />
-            <h2 className='text-3xl font-extrabold text-white mb-2'>
-              {hasPassed ? 'Quiz Completed Successfully!' : 'Unfortunately, you did not pass the quiz.'}
+          <div className=" p-10 rounded-3xl flex flex-col items-center text-center animate-in zoom-in-95 duration-300">
+            <Image
+              alt="trophy"
+              src="/images/icons/trophy.svg"
+              width={64}
+              height={64}
+            />
+            <h2 className="text-3xl font-extrabold text-white mb-2">
+              {hasPassed
+                ? "Quiz Completed Successfully!"
+                : "Unfortunately, you did not pass the quiz."}
             </h2>
-            <p className='text-white mb-8 text-lg'>
-              Your score is:{' '}
-              <span className={`font-bold ${hasPassed ? 'text-white' : 'text-red-500'}`}>
+            <p className="text-white mb-8 text-lg">
+              Your score is:{" "}
+              <span
+                className={`font-bold ${hasPassed ? "text-white" : "text-red-500"}`}
+              >
                 {scoreText}
               </span>
             </p>
@@ -243,13 +273,16 @@ export default function QuizPage({ params }: QuizPageProps) {
             {hasPassed ? (
               <Link
                 href={`/location/${id}/task`}
-                className='inline-flex items-center gap-2 bg-white text-black px-8 py-4 rounded-xl font-bold text-lg active:translate-y-1 active:shadow-none transition-all'>
+                className="inline-flex items-center gap-2 bg-white text-black px-8 py-4 rounded-xl font-bold text-lg active:translate-y-1 active:shadow-none transition-all"
+              >
                 Practical Task <ArrowRight size={24} />
               </Link>
             ) : (
               <button
+                type="button"
                 onClick={restartQuiz}
-                className='inline-flex items-center gap-2 bg-red-500 hover:bg-red-400 text-white px-8 py-4 rounded-xl font-bold text-lg active:translate-y-1 active:shadow-none transition-all'>
+                className="inline-flex items-center gap-2 bg-red-500 hover:bg-red-400 text-white px-8 py-4 rounded-xl font-bold text-lg active:translate-y-1 active:shadow-none transition-all"
+              >
                 Try Again <ArrowRight size={24} />
               </button>
             )}
