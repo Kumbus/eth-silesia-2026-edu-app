@@ -1,18 +1,79 @@
-'use client';
+'use client'
 
+import { useUserStore } from '@/store/useUserStore';
+import { GoogleLogin } from '@react-oauth/google';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useUserStore } from '@/store/useUserStore';
-import { UserPlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 export default function RegisterPage() {
 	const router = useRouter();
 	const login = useUserStore((state) => state.login);
+	const [isLoading, setIsLoading] = useState(false);
+	const [showGoogle, setShowGoogle] = useState(false);
+	const [agreedToTerms, setAgreedToTerms] = useState(false);
 
-	const handleOAuthRegister = () => {
-		login('NowyGracz');
-		router.push('/map');
+	// Delay rendering GoogleLogin to avoid FedCM "Only one navigator.credentials.get request may be outstanding" error
+	useEffect(() => {
+		// Aggressively clear any possible hanging requests from browser's FedCM
+		try {
+			if (typeof window !== 'undefined' && (window as any).google) {
+				(window as any).google.accounts.id.cancel();
+			}
+		} catch (e) {}
+
+		const timer = setTimeout(() => {
+			setShowGoogle(true);
+		}, 1000);
+		return () => clearTimeout(timer);
+	}, []);
+
+	const handleGoogleSuccess = async (credentialResponse: any) => {
+		if (!agreedToTerms) return;
+		try {
+			setIsLoading(true);
+			const res = await fetch('http://localhost:8000/api/auth/google/token', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ id_token: credentialResponse.credential }),
+			});
+			
+			if (!res.ok) {
+				throw new Error('Registration failed');
+			}
+			
+			const data = await res.json();
+			
+			let username = 'Gracz';
+			let xp = 0
+			let level = 1
+			try {
+				const userRes = await fetch('http://localhost:8000/api/users/me', {
+					headers: { Authorization: `Bearer ${data.access_token}` },
+				});
+				if (userRes.ok) {
+					const userData = await userRes.json();
+					if (userData.full_name || userData.username) {
+						username = userData.full_name || userData.username;
+					}
+					if (userData.xp) {
+						xp = userData.xp;
+					}
+					if (userData.level) {
+						level = userData.level;
+					}
+				}
+			} catch (e) {
+				console.error('Failed to fetch user profile', e);
+			}
+
+			login(username, data.access_token, data.refresh_token, xp, level);
+			router.push('/map');
+		} catch (error) {
+			console.error('Google register error: ', error);
+		} finally {
+			setIsLoading(false);
+		}
 	};
 
 	return (
@@ -29,17 +90,47 @@ export default function RegisterPage() {
 							Stwórz konto
 						</h1>
 						<p className='text-slate-500 font-medium'>
-							Dołącz do kopalni wiedzy Ethereum.
+							Dołącz do przygody w kopalni wiedzy.
 						</p>
 					</div>
 
-					<div className='space-y-4'>
-						<button
-							onClick={handleOAuthRegister}
-							className='w-full flex items-center justify-center gap-3 bg-slate-900 hover:bg-slate-800 text-white py-4 rounded-2xl font-bold transition-all active:scale-95 shadow-xl'>
-							<UserPlus size={20} />
-							Zarejestruj przez Google
-						</button>
+					<div className='space-y-6'>
+						{/* RODO CHECKBOX */}
+						<div className='flex items-start gap-3 bg-slate-50/50 p-4 rounded-xl border border-slate-200 text-left mb-2'>
+							<input
+								id='rodo'
+								type='checkbox'
+								checked={agreedToTerms}
+								onChange={(e) => setAgreedToTerms(e.target.checked)}
+								className='mt-1 w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer'
+							/>
+							<label htmlFor='rodo' className='text-xs text-slate-600 font-medium cursor-pointer leading-relaxed'>
+								Akceptuję{' '}
+								<Link href='/privacy-policy' className='text-blue-600 font-bold hover:underline'>
+									Regulamin i Politykę Prywatności
+								</Link>{' '}
+								oraz wyrażam zgodę na przetwarzanie moich danych osobowych (RODO).
+							</label>
+						</div>
+
+						<div className='w-full flex flex-col items-center justify-center min-h-[40px]'>
+							{!isLoading && showGoogle ? (
+								<div className={`transition-all duration-300 flex flex-col items-center ${agreedToTerms ? 'opacity-100' : 'opacity-40 grayscale pointer-events-none'}`}>
+									<GoogleLogin
+										onSuccess={handleGoogleSuccess}
+										onError={() => console.log('Google login error')}
+										auto_select={false}
+									/>
+									{!agreedToTerms && (
+										<p className='text-[10px] text-red-500 font-black uppercase tracking-widest mt-3'>
+											Zaakceptuj regulamin
+										</p>
+									)}
+								</div>
+							) : (
+								isLoading && <div className='text-slate-400 font-bold text-sm animate-pulse'>Rejestrowanie...</div>
+							)}
+						</div>
 					</div>
 
 					<div className='mt-8 pt-6 border-t border-slate-200'>
