@@ -10,6 +10,7 @@ from app.repositories.user_repository import UserRepository
 from app.services.auth_service import AuthService
 from app.services.oauth.base import OAuthUserInfo
 from app.services.oauth.registry import get_provider
+from app.services.user_service import update_login_streak
 
 
 class OAuthService:
@@ -129,6 +130,7 @@ class OAuthService:
             user.full_name = info.full_name
         if not user.is_verified:
             user.is_verified = True
+        update_login_streak(user)
         await self._user_repo.db.flush()
 
         return user

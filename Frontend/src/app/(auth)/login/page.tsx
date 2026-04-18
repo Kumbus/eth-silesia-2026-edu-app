@@ -12,7 +12,6 @@ export default function LoginPage() {
 	const login = useUserStore((state) => state.login);
 	const [isLoading, setIsLoading] = useState(false);
 	const [showGoogle, setShowGoogle] = useState(false);
-
 	// Delay rendering GoogleLogin to avoid FedCM "Only one navigator.credentials.get request may be outstanding" error
 	useEffect(() => {
 		// Aggressively clear any possible hanging requests from browser's FedCM
@@ -93,33 +92,30 @@ export default function LoginPage() {
 						</p>
 					</div>
 
-					<div className='space-y-4'>
+					<div className='space-y-6'>
 						<div className='w-full flex justify-center min-h-[40px]'>
-							{!isLoading && showGoogle && (
+							{!isLoading && showGoogle ? (
 								<GoogleLogin
 									onSuccess={handleGoogleSuccess}
 									onError={() => console.log('Google login error')}
 									auto_select={false}
 								/>
+							) : (
+								isLoading && <div className='text-slate-400 font-bold text-sm animate-pulse'>Logowanie...</div>
 							)}
 						</div>
-{/* 
-						<button
-							// onClick={() => handleOAuthLogin('facebook')}
-							disabled={isLoading}
-							className='w-full flex items-center justify-center gap-3 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white py-4 rounded-2xl font-bold transition-all active:scale-95 shadow-xl'>
-							Kontynuuj przez Facebook
-						</button> */}
 					</div>
 
-					{/* <p className='mt-8 text-sm text-slate-500 font-medium'>
-						Nie masz konta?{' '}
-						<Link
-							href='/register'
-							className='text-blue-600 font-bold hover:underline'>
-							Zarejestruj się
-						</Link>
-					</p> */}
+					<div className='mt-8 pt-6 border-t border-slate-200'>
+						<p className='text-sm text-slate-500 font-medium'>
+							Nie masz konta?{' '}
+							<Link
+								href='/register'
+								className='text-blue-600 font-bold hover:underline'>
+								Zarejestruj się
+							</Link>
+						</p>
+					</div>
 				</div>
 			</main>
 		</div>
