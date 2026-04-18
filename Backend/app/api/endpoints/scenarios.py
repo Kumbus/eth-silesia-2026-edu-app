@@ -1,6 +1,8 @@
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request
 
 from app.api.deps import CurrentUserDep, ScenarioServiceDep
+from app.config import settings
+from app.core.limiter import limiter
 from app.schemas.scenario import (
     QuizQuestionOut,
     QuizSubmitRequest,
@@ -17,7 +19,9 @@ router = APIRouter(prefix="/scenarios", tags=["scenarios"])
 
 
 @router.get("", response_model=list[ScenarioListItem], summary="List all scenarios with user progress")
+@limiter.limit(settings.RATE_LIMIT_DEFAULT)
 async def list_scenarios(
+    request: Request,
     current_user: CurrentUserDep,
     service: ScenarioServiceDep,
 ) -> list[ScenarioListItem]:
@@ -25,7 +29,9 @@ async def list_scenarios(
 
 
 @router.get("/{slug}", response_model=ScenarioDetail, summary="Get scenario detail with user progress")
+@limiter.limit(settings.RATE_LIMIT_DEFAULT)
 async def get_scenario(
+    request: Request,
     slug: str,
     current_user: CurrentUserDep,
     service: ScenarioServiceDep,
@@ -34,7 +40,9 @@ async def get_scenario(
 
 
 @router.get("/{slug}/theory", response_model=list[TheorySlideOut], summary="Get theory slides for a scenario")
+@limiter.limit(settings.RATE_LIMIT_DEFAULT)
 async def get_theory(
+    request: Request,
     slug: str,
     current_user: CurrentUserDep,
     service: ScenarioServiceDep,
@@ -44,7 +52,9 @@ async def get_theory(
 
 
 @router.post("/{slug}/theory/complete", response_model=TheoryCompleteResult, summary="Mark theory as read")
+@limiter.limit(settings.RATE_LIMIT_DEFAULT)
 async def complete_theory(
+    request: Request,
     slug: str,
     current_user: CurrentUserDep,
     service: ScenarioServiceDep,
@@ -54,7 +64,9 @@ async def complete_theory(
 
 
 @router.get("/{slug}/quiz", response_model=list[QuizQuestionOut], summary="Get quiz questions (answers shuffled, correct hidden)")
+@limiter.limit(settings.RATE_LIMIT_DEFAULT)
 async def get_quiz(
+    request: Request,
     slug: str,
     current_user: CurrentUserDep,
     service: ScenarioServiceDep,
@@ -64,7 +76,9 @@ async def get_quiz(
 
 
 @router.post("/{slug}/quiz/submit", response_model=QuizSubmitResult, summary="Submit quiz answers")
+@limiter.limit(settings.RATE_LIMIT_DEFAULT)
 async def submit_quiz(
+    request: Request,
     slug: str,
     body: QuizSubmitRequest,
     current_user: CurrentUserDep,
@@ -74,7 +88,9 @@ async def submit_quiz(
 
 
 @router.get("/{slug}/task", response_model=list[TaskSlideOut], summary="Get task slides for a scenario")
+@limiter.limit(settings.RATE_LIMIT_DEFAULT)
 async def get_task(
+    request: Request,
     slug: str,
     current_user: CurrentUserDep,
     service: ScenarioServiceDep,
@@ -84,7 +100,9 @@ async def get_task(
 
 
 @router.post("/{slug}/task/complete", response_model=TaskCompleteResult, summary="Mark task as completed")
+@limiter.limit(settings.RATE_LIMIT_DEFAULT)
 async def complete_task(
+    request: Request,
     slug: str,
     current_user: CurrentUserDep,
     service: ScenarioServiceDep,

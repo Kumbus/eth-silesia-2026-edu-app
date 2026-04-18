@@ -88,6 +88,15 @@ export const useUserStore = create<UserState>()(
     }),
     {
       name: "eth-silesia-user-storage",
+      partialize: (state) => ({
+        isLoggedIn: state.isLoggedIn,
+        username: state.username,
+        balance: state.balance,
+        xp: state.xp,
+        level: state.level,
+        avatarUrl: state.avatarUrl,
+        loginStreak: state.loginStreak,
+      }),
     },
   ),
 );

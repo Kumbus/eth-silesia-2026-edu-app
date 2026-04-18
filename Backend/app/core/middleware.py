@@ -1,8 +1,11 @@
+import logging
 import time
 import uuid
 
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
+
+logger = logging.getLogger("access")
 
 
 class RequestIDMiddleware(BaseHTTPMiddleware):
@@ -26,6 +29,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers["X-XSS-Protection"] = "1; mode=block"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
         response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
+        response.headers["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains; preload"
         if not response.headers.get("Cache-Control"):
             response.headers["Cache-Control"] = "no-store"
         return response
@@ -37,5 +41,25 @@ class ProcessTimeMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         start = time.perf_counter()
         response = await call_next(request)
-        response.headers["X-Process-Time"] = f"{time.perf_counter() - start:.4f}"
+        elapsed = time.perf_counter() - start
+        response.headers["X-Process-Time"] = f"{elapsed:.4f}"
+        return response
+
+
+class RequestLoggingMiddleware(BaseHTTPMiddleware):
+    """Logs method, path, status code, response time, and client IP for every request."""
+
+    async def dispatch(self, request: Request, call_next):
+        start = time.perf_counter()
+        response = await call_next(request)
+        elapsed = time.perf_counter() - start
+        client_ip = request.client.host if request.client else "unknown"
+        logger.info(
+            "%s %s %d %.3fs ip=%s",
+            request.method,
+            request.url.path,
+            response.status_code,
+            elapsed,
+            client_ip,
+        )
         return response

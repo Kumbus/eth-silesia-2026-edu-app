@@ -98,8 +98,8 @@ export function useCoinList() {
 
 			// Fetch coins and trade history in parallel
 			const [coinsRes, historyRes] = await Promise.all([
-				fetch('http://localhost:8000/api/coins', { headers }),
-				fetch('http://localhost:8000/api/exchange/history/all', { headers }),
+				fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/coins`, { headers }),
+				fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/exchange/history/all`, { headers }),
 			]);
 
 			let trades: TradeRecord[] = [];

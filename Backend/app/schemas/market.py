@@ -48,8 +48,8 @@ class BalanceItem(BaseModel):
 class SwapRequest(BaseModel):
     from_coin_id: uuid.UUID
     to_coin_id: uuid.UUID
-    from_amount: Decimal = Field(gt=0)
-    min_to_amount: Decimal | None = Field(default=None, gt=0)
+    from_amount: Decimal = Field(gt=0, max_digits=20, decimal_places=8)
+    min_to_amount: Decimal | None = Field(default=None, gt=0, max_digits=20, decimal_places=8)
 
 
 class ExchangeOut(BaseModel):
@@ -69,9 +69,9 @@ class ExchangeOut(BaseModel):
 
 
 class TransferRequest(BaseModel):
-    to_wallet_address: str = Field(min_length=1, max_length=255)
+    to_wallet_address: str = Field(min_length=1, max_length=255, pattern=r"^[a-zA-Z0-9_\-\.]+$")
     coin_id: uuid.UUID
-    amount: Decimal = Field(gt=0)
+    amount: Decimal = Field(gt=0, max_digits=20, decimal_places=8)
 
 
 class TransferOut(BaseModel):

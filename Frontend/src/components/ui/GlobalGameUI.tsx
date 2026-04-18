@@ -74,8 +74,9 @@ function GoogleSafeAvatar({
   className: string;
 }) {
   const [failed, setFailed] = useState(false);
+  const isSafe = src.startsWith("https://") || src.startsWith("/");
 
-  if (failed) {
+  if (failed || !isSafe) {
     return <User className="rounded-full" size={20} />;
   }
 

@@ -16,7 +16,7 @@ export function useBalances() {
 	const refreshBalances = useCallback(async () => {
 		try {
 			const token = Cookies.get('access_token');
-			const res = await fetch('http://localhost:8000/api/users/me/balance', {
+			const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/users/me/balance`, {
 				headers: token ? { Authorization: `Bearer ${token}` } : undefined,
 			});
 			if (res.ok) {
