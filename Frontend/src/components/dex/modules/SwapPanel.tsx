@@ -2,10 +2,12 @@
 
 import { useState, useEffect } from 'react';
 import { ArrowUpDown, Loader2 } from 'lucide-react';
+import { useDialogStore } from '@/store/useDialogStore';
 import Cookies from 'js-cookie';
 import { type Coin } from '@/hooks/useCoinList';
 import { type LiquidityPool } from '@/hooks/usePools';
 import { findRoute, simulateSwap } from '@/lib/dex-utils';
+import TransactionSuccess from '@/components/ui/TransactionSuccess';
 
 interface SwapPanelProps {
 	coins: Coin[];
@@ -21,6 +23,9 @@ export default function SwapPanel({ coins, balances, pools, onSwapSuccess }: Swa
 	const [loading, setLoading] = useState(false);
 	const [swapped, setSwapped] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const [lastSwapAmount, setLastSwapAmount] = useState('0');
+	const [showSuccess, setShowSuccess] = useState(false);
+	const { showDialog } = useDialogStore();
 
 	useEffect(() => {
 		if (swapped) setSwapped(false);
@@ -93,8 +98,12 @@ export default function SwapPanel({ coins, balances, pools, onSwapSuccess }: Swa
 
 			if (res.ok) {
 				setSwapped(true);
+				setLastSwapAmount(toAmount);
 				setFromAmount('');
 				onSwapSuccess?.();
+				
+				setShowSuccess(true);
+				
 				setTimeout(() => setSwapped(false), 3000);
 			} else {
 				const data = await res.json();
@@ -195,6 +204,19 @@ export default function SwapPanel({ coins, balances, pools, onSwapSuccess }: Swa
 				{loading && <Loader2 size={18} className='animate-spin' />}
 				{swapped ? '✅ Swap wykonany!' : loading ? 'Przetwarzanie...' : isBalanceExceeded ? 'Niewystarczające saldo' : 'Swap'}
 			</button>
+
+			{showSuccess && (
+				<div className="absolute inset-0 z-50 bg-[#111318]">
+					<TransactionSuccess 
+						title="Swap Confirmed"
+						amount={lastSwapAmount}
+						symbol={toToken?.symbol || ''}
+						onClose={() => setShowSuccess(false)}
+						compact
+						dark
+					/>
+				</div>
+			)}
 		</div>
 	);
 }
