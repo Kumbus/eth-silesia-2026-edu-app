@@ -34,6 +34,7 @@ def _token_response(
     _set_refresh_cookie(response, refresh_token)
     return TokenResponse(
         access_token=access_token,
+        refresh_token=refresh_token,
         expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
     )
 
