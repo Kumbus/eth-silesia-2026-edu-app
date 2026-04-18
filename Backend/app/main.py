@@ -28,7 +28,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:  # noqa: ARG001
     from app.models import Base  # noqa: F401 — side-effect registers all models
     from app.seed import seed_if_empty
     from app.services.agent_loop_service import create_agent_loop_service
-    from app.services.schema_migrations import ensure_agent_loop_schema
+    from app.services.schema_migrations import ensure_agent_loop_schema, ensure_login_streak_schema
 
     # Wait for PostgreSQL to be ready
     for attempt in range(1, 11):
@@ -47,6 +47,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:  # noqa: ARG001
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
         await ensure_agent_loop_schema(conn)
+        await ensure_login_streak_schema(conn)
     logger.info("Database schema ready")
 
     # Seed reference and dev data if the database is empty

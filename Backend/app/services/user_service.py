@@ -1,9 +1,29 @@
+from datetime import datetime, timezone
 from uuid import UUID
 
 from app.core.exceptions import ConflictError, NotFoundError
 from app.models.user import User
 from app.repositories.user_repository import UserRepository
 from app.schemas.user import UserUpdate
+
+
+def update_login_streak(user: User) -> None:
+    """Update the user's login streak based on the last login date (UTC)."""
+    now = datetime.now(timezone.utc)
+    today = now.date()
+
+    if user.last_login_at is None:
+        user.login_streak = 1
+    else:
+        delta = (today - user.last_login_at.date()).days
+        if delta == 0:
+            return  # already logged in today, no change
+        elif delta == 1:
+            user.login_streak += 1
+        else:
+            user.login_streak = 1  # streak broken
+
+    user.last_login_at = now
 
 
 class UserService:
