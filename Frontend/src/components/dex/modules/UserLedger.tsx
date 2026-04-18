@@ -28,13 +28,13 @@ export default function UserLedger({ trades, loading, hasMore, lastHistoryRef }:
 					>
 						<div className='flex items-center gap-3'>
 							<div className='flex flex-col'>
-								<span className='text-base font-bold text-white'>{parseFloat(t.from_amount).toLocaleString(undefined, { maximumFractionDigits: 4 })}</span>
+								<span className='text-lg font-bold text-white'>{parseFloat(t.from_amount).toLocaleString(undefined, { maximumFractionDigits: 4 })}</span>
 								<span className='text-[10px] text-slate-500 font-bold'>{t.from_coin.symbol}</span>
 							</div>
 						</div>
 						<div className='flex items-center gap-3'>
 							<div className='flex flex-col'>
-								<span className='text-base font-bold text-emerald-400'>+{parseFloat(t.to_amount).toLocaleString(undefined, { maximumFractionDigits: 4 })}</span>
+								<span className='text-lg font-bold text-white'>+{parseFloat(t.to_amount).toLocaleString(undefined, { maximumFractionDigits: 4 })}</span>
 								<span className='text-[10px] text-slate-500 font-bold'>{t.to_coin.symbol}</span>
 							</div>
 						</div>
@@ -64,8 +64,8 @@ export default function UserLedger({ trades, loading, hasMore, lastHistoryRef }:
 				{trades.length === 0 && !loading && (
 					<div className='flex-1 flex flex-col items-center justify-center p-20 text-slate-600'>
 						<ArrowUpDown size={48} className='mb-4 opacity-10' />
-						<p className='text-lg font-bold text-white/20'>Brak historii transakcji</p>
-						<p className='text-sm text-slate-500 mt-1 uppercase tracking-wider font-bold'>Zacznij handlować, aby zapełnić swój ledger</p>
+						<p className='text-lg font-bold text-white/20'>No transaction history</p>
+						<p className='text-sm text-slate-500 mt-1 uppercase tracking-wider font-bold'>Start trading to fill your ledger</p>
 					</div>
 				)}
 			</div>

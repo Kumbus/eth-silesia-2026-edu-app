@@ -186,7 +186,7 @@ export default function QuizPage({ params }: QuizPageProps) {
 
         {!showResults ? (
           <div className='p-8 rounded-3xl'>
-            <h2 className='text-2xl font-bold text-slate-800 mb-8 text-center'>
+            <h2 className='text-2xl font-bold text-white mb-8 text-center'>
               {currentQuestion.content}
             </h2>
 
@@ -197,8 +197,8 @@ export default function QuizPage({ params }: QuizPageProps) {
 
                 btnClass +=
                   selectedAnswer === index
-                    ? 'border-purple-500 bg-purple-50 text-purple-900'
-                    : 'border-slate-200 hover:border-purple-300 hover:bg-slate-50 text-slate-700';
+                    ? 'bg-purple-50 text-purple-900'
+                    : 'text-white';
 
                 return (
                   <button
