@@ -73,7 +73,8 @@ INSERT INTO badges (id, badge_key, name, content, xp, icon_url) VALUES
 INSERT INTO coins (id, name, symbol, icon_url) VALUES
     ('20000000-0000-0000-0000-000000000001', 'Ethereum',      'ETH',  'https://example.com/coins/eth.png'),
     ('20000000-0000-0000-0000-000000000002', 'USD Coin',       'USDC', 'https://example.com/coins/usdc.png'),
-    ('20000000-0000-0000-0000-000000000003', 'Dai Stablecoin', 'DAI',  'https://example.com/coins/dai.png');
+    ('20000000-0000-0000-0000-000000000003', 'Dai Stablecoin', 'DAI',  'https://example.com/coins/dai.png'),
+    ('20000000-0000-0000-0000-000000000004', 'Solana',         'SOL',  'https://example.com/coins/sol.png');
 
 COMMIT;
 
