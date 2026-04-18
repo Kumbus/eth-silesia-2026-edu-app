@@ -13,12 +13,9 @@ import { useEffect, useState, useMemo } from 'react';
 import Cookies from 'js-cookie';
 import { useBalances } from '@/hooks/useBalances';
 import { useCoinList } from '@/hooks/useCoinList';
-<<<<<<< HEAD
-import NumberDisplay from '@/components/ui/NumberDisplay';
-=======
 import TransactionSuccess from '@/components/ui/TransactionSuccess';
 import { useDialogStore } from '@/store/useDialogStore';
->>>>>>> 1f1f754126b9287743e8ff151053a3883d063750
+import NumberDisplay from '@/components/ui/NumberDisplay';
 
 export default function WalletApp() {
 	const [view, setView] = useState<'home' | 'send' | 'success-transfer'>('home');

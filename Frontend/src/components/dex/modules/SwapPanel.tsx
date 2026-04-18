@@ -18,14 +18,6 @@ interface SwapPanelProps {
 }
 
 export default function SwapPanel({ coins, balances, pools, onSwapSuccess }: SwapPanelProps) {
-<<<<<<< HEAD
-  const [fromToken, setFromToken] = useState<Coin | null>(null);
-  const [toToken, setToToken] = useState<Coin | null>(null);
-  const [fromAmount, setFromAmount] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [swapped, setSwapped] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-=======
 	const [fromToken, setFromToken] = useState<Coin | null>(null);
 	const [toToken, setToToken] = useState<Coin | null>(null);
 	const [fromAmount, setFromAmount] = useState('');
@@ -35,7 +27,6 @@ export default function SwapPanel({ coins, balances, pools, onSwapSuccess }: Swa
 	const [lastSwapAmount, setLastSwapAmount] = useState('0');
 	const [showSuccess, setShowSuccess] = useState(false);
 	const { showDialog } = useDialogStore();
->>>>>>> 1f1f754126b9287743e8ff151053a3883d063750
 
   useEffect(() => {
     if (swapped) setSwapped(false);
@@ -79,33 +70,12 @@ export default function SwapPanel({ coins, balances, pools, onSwapSuccess }: Swa
     setFromAmount(toAmount);
   };
 
-<<<<<<< HEAD
   const handleMax = () => {
     if (currentBalance > 0) {
       setFromAmount(currentBalance.toString());
     }
   };
-=======
-			if (res.ok) {
-				setSwapped(true);
-				setLastSwapAmount(toAmount);
-				setFromAmount('');
-				onSwapSuccess?.();
-				
-				setShowSuccess(true);
-				
-				setTimeout(() => setSwapped(false), 3000);
-			} else {
-				const data = await res.json();
-				setError(data.message || 'Błąd podczas swapa');
-			}
-		} catch (e) {
-			setError('Błąd połączenia z serwerem');
-		} finally {
-			setLoading(false);
-		}
-	};
->>>>>>> 1f1f754126b9287743e8ff151053a3883d063750
+			
 
   const handleSwap = async () => {
     if (!fromToken || !toToken || !fromAmount || parseFloat(fromAmount) <= 0 || isBalanceExceeded || loading) return;
@@ -207,33 +177,6 @@ export default function SwapPanel({ coins, balances, pools, onSwapSuccess }: Swa
         <p className='w-full text-right text-2xl font-bold text-emerald-400'>{toAmount ? <NumberDisplay value={parseFloat(toAmount)} /> : '0.0'}</p>
       </div>
 
-<<<<<<< HEAD
-      {fromAmount && exchangeRate && (
-        <div className='bg-slate-800/40 rounded-xl px-4 py-2 text-xs text-slate-400 flex items-center justify-between'>
-          <span>Kurs</span>
-          <span>
-            1 {fromToken.symbol} ≈ {exchangeRate} {toToken.symbol}
-          </span>
-        </div>
-      )}
-
-      {error && <p className='text-[10px] text-red-500 text-center font-bold'>{error}</p>}
-
-      <button
-        onClick={handleSwap}
-        disabled={!fromAmount || parseFloat(fromAmount) <= 0 || loading || swapped || isBalanceExceeded}
-        className={`mt-auto w-full py-4 rounded-2xl font-bold text-base transition-all flex items-center justify-center gap-2 ${swapped
-          ? 'bg-emerald-500 text-white cursor-default'
-          : !fromAmount || parseFloat(fromAmount) <= 0 || loading || isBalanceExceeded
-            ? 'bg-slate-700 text-slate-500 cursor-not-allowed'
-            : 'bg-gradient-to-r from-violet-600 to-pink-500 hover:from-violet-500 hover:to-pink-400 text-white shadow-lg shadow-violet-900/40 active:scale-95'
-          }`}>
-        {loading && <Loader2 size={18} className='animate-spin' />}
-        {swapped ? '✅ Swap successful!' : loading ? 'Processing...' : isBalanceExceeded ? 'Insufficient balance' : 'Swap'}
-      </button>
-    </div>
-  );
-=======
 			<button
 				onClick={handleSwap}
 				disabled={!fromAmount || parseFloat(fromAmount) <= 0 || loading || swapped || isBalanceExceeded}
@@ -262,5 +205,4 @@ export default function SwapPanel({ coins, balances, pools, onSwapSuccess }: Swa
 			)}
 		</div>
 	);
->>>>>>> 1f1f754126b9287743e8ff151053a3883d063750
 }
