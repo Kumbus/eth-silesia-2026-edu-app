@@ -22,17 +22,24 @@ export default function SmartphoneModal() {
 		// Jeśli już zaliczone lub brak aktywnego scenariusza (dla pewności), nie rób nic
 		if (store.taskCompleted) return;
 
-		// Zalicz task, odblokuj fullscreen, poinformuj dialogiem
+		// Zalicz task, odblokuj fullscreen
 		store.completeTask();
 		setDexUnlocked(true);
 		
+		const isAlreadyInFullscreen = dexFullscreen;
+
 		setTimeout(() => {
 			showDialog(
-				[
+				isAlreadyInFullscreen ? [
+					'🎉 Niesamowite! Właśnie wykonałeś swój pierwszy swap na profesjonalnym terminalu!',
+					'Twoje zadanie w module 3 zostało zaliczone.',
+					'Możesz teraz swobodnie handlować, śledzić wykresy i budować swój kapitał.',
+					'Wróć na mapę, aby odebrać nagrody i przejść do kolejnych wyzwań.'
+				] : [
 					'🎉 Gratulacje! Dokonałeś swojego pierwszego swapu!',
-					'Odblokowano pełnowymiarową giełdę EthDEX.',
-					'Możesz teraz korzystać z pełnego interfejsu — wykresów, aktualności i zaawansowanego swappingu.',
-					'Aby skorzystać z EthDEX użyj smartfona, wejdź w aplikację EthDEX, a następnie w prawym górnym rogu kliknij na przycisk "Giełda"'
+					'Właśnie odblokowałeś pełnowymiarową giełdę EthDEX.',
+					'Możesz teraz korzystać z profesjonalnego interfejsu — wykresów, aktualności i płynnego handlu.',
+					'Aby wejść na giełdę, kliknij przycisk "Giełda" w prawym górnym rogu aplikacji DEX.'
 				],
 				'ETH Syrenka'
 			);
