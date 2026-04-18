@@ -13,21 +13,37 @@ import { useEffect, useState, useMemo } from 'react';
 import Cookies from 'js-cookie';
 import { useBalances } from '@/hooks/useBalances';
 import { useCoinList } from '@/hooks/useCoinList';
+import TransactionSuccess from '@/components/ui/TransactionSuccess';
+import { useDialogStore } from '@/store/useDialogStore';
 
 export default function WalletApp() {
-	const [view, setView] = useState<'home' | 'send'>('home');
+	const [view, setView] = useState<'home' | 'send' | 'success-transfer'>('home');
 	const [addressInput, setAddressInput] = useState('');
+	const [lastTxAmount, setLastTxAmount] = useState('0');
 
 	const { balances, loading: balancesLoading } = useBalances();
 	const { coins } = useCoinList();
 	const { completeTask, scenarioId } = useSmartphoneStore();
 	const { balance: globalUsdcBalance } = useUserStore(); // Still useful for reference but not for main ETH display
+	const { showDialog } = useDialogStore();
 
 	const SEND_AMOUNT = 0.01;
 
 	// Jaki order ma aktualny scenariusz (null = nieznany, ładowanie)
 	const [scenarioOrder, setScenarioOrder] = useState<number | null>(null);
 
+	// Onboarding state for Scenario 1
+	const [onboardingStep, setOnboardingStep] = useState<'idle' | 'seed' | 'verify' | 'finished'>('idle');
+	const [generatedSeed, setGeneratedSeed] = useState<string[]>([]);
+	const [userInput, setUserInput] = useState<string[]>(Array(6).fill(''));
+	const [onboardingError, setOnboardingError] = useState<string | null>(null);
+
+	const WORD_POOL = [
+		'apple', 'banana', 'cherry', 'dragon', 'eagle', 'forest', 'ghost', 'honey', 'island', 'jungle',
+		'kite', 'lemon', 'mountain', 'night', 'ocean', 'planet', 'queen', 'river', 'stone', 'tiger',
+		'universe', 'valley', 'winter', 'xenon', 'yellow', 'zebra', 'anchor', 'bridge', 'castle', 'desert',
+		'energy', 'flower', 'garden', 'harbor', 'icicle', 'jacket', 'knight', 'lantern', 'meteor', 'nebula'
+	];
 	// Identify ETH data
 	const ethCoin = useMemo(() => coins.find(c => c.symbol === 'ETH'), [coins]);
 	const ethBalance = useMemo(() => {
@@ -42,7 +58,6 @@ export default function WalletApp() {
 
 	// Pobierz order scenariusza żeby wiedzieć który tryb walidacji zastosować
 	useEffect(() => {
-		console.log(scenarioId)
 		if (!scenarioId) return;
 		const fetchOrder = async () => {
 			try {
@@ -63,17 +78,24 @@ export default function WalletApp() {
 		fetchOrder();
 	}, [scenarioId]);
 
-	// --- MODUŁ 1: samo otwarcie portfela zalicza zadanie ---
-	useEffect(() => {
-		console.log(scenarioOrder)
-		if (scenarioOrder === 1) {
-			const timer = setTimeout(() => {
-				completeTask();
-			}, 500);
-			return () => clearTimeout(timer);
+	// --- MODUŁ 1: Tworzenie portfela (Onboarding) ---
+	const startOnboarding = () => {
+		const shuffled = [...WORD_POOL].sort(() => 0.5 - Math.random());
+		const seed = shuffled.slice(0, 6);
+		setGeneratedSeed(seed);
+		setOnboardingStep('seed');
+		setOnboardingError(null);
+	};
+
+	const handleVerifyWallet = () => {
+		const isValid = userInput.every((word, index) => word.toLowerCase().trim() === generatedSeed[index].toLowerCase());
+		if (isValid) {
+			setOnboardingStep('finished');
+			completeTask();
+		} else {
+			setOnboardingError('Błędne słowa. Spróbuj ponownie.');
 		}
-	// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [scenarioOrder]);
+	};
 
 	// --- MODUŁ 2: transfer z adresem ze schowka ---
 	const handlePasteFromClipboard = async () => {
@@ -87,17 +109,23 @@ export default function WalletApp() {
 
 	const handleSend = () => {
 		if (addressInput.length > 5 && ethBalance >= SEND_AMOUNT) {
+			setLastTxAmount(SEND_AMOUNT.toString());
+			setView('success-transfer');
 			completeTask();
 		}
 	};
 
 	return (
-		<div className='flex-1 bg-white w-full h-full flex flex-col pt-8 text-slate-800 relative font-sans'>
+		<div className='flex-1 bg-white w-full h-full flex flex-col pt-8 text-slate-800 relative font-sans overflow-hidden'>
 			{/* HEADER META MASKA */}
 			<div className='px-4 py-3 flex items-center justify-between border-b border-slate-100 bg-slate-50'>
-				{view === 'send' ? (
+				{view === 'send' || (scenarioOrder === 1 && onboardingStep !== 'idle' && onboardingStep !== 'finished') ? (
 					<button
-						onClick={() => setView('home')}
+						onClick={() => {
+							if (view === 'send') setView('home');
+							else if (onboardingStep === 'seed') setOnboardingStep('idle');
+							else if (onboardingStep === 'verify') setOnboardingStep('seed');
+						}}
 						className='text-blue-500 font-bold p-1'>
 						<ChevronLeft size={24} />
 					</button>
@@ -116,8 +144,105 @@ export default function WalletApp() {
 				<div className='w-8'></div> {/* Spacer dla wyśrodkowania */}
 			</div>
 
-			{/* WIDOK GŁÓWNY (HOME) */}
-			{view === 'home' && (
+			{/* ONBOARDING (Scenario 1) */}
+			{scenarioOrder === 1 && onboardingStep !== 'finished' && (
+				<div className='flex-1 flex flex-col p-6 animate-in fade-in slide-in-from-bottom-4 duration-500 bg-white'>
+					{onboardingStep === 'idle' && (
+						<div className='flex-1 flex flex-col items-center justify-center text-center space-y-8'>
+							<div className='w-24 h-24 bg-blue-100 rounded-3xl flex items-center justify-center text-blue-600 transform rotate-12 shadow-lg'>
+								<Send size={48} className='rotate-45' />
+							</div>
+							<div className='space-y-4'>
+								<h2 className='text-2xl font-extrabold text-slate-800 tracking-tight'>Witaj w Web3!</h2>
+								<p className='text-slate-500 text-sm leading-relaxed px-4'>
+									Aby bezpiecznie przechowywać swoje cyfrowe aktywa, musisz utworzyć nowy portfel.
+								</p>
+							</div>
+							<button
+								onClick={startOnboarding}
+								className='w-full bg-blue-600 text-white font-bold py-5 rounded-3xl hover:bg-blue-700 transition-all shadow-[0_8px_0_rgb(37,99,235)] active:translate-y-2 active:shadow-none'>
+								Utwórz portfel
+							</button>
+						</div>
+					)}
+
+					{onboardingStep === 'seed' && (
+						<div className='flex-1 flex flex-col space-y-6'>
+							<div className='space-y-2'>
+								<h2 className='text-xl font-bold'>Twoja fraza Seed</h2>
+								<p className='text-xs text-slate-500'>Zapisz te 6 słów w bezpiecznym miejscu. Nigdy nie udostępniaj ich nikomu.</p>
+							</div>
+
+							<div className='grid grid-cols-2 gap-3 pb-4'>
+								{generatedSeed.map((word, idx) => (
+									<div key={idx} className='bg-slate-50 border-2 border-slate-100 p-3 rounded-2xl flex items-center gap-2'>
+										<span className='text-[10px] font-bold text-slate-400'>{idx + 1}</span>
+										<span className='font-mono text-sm font-bold text-slate-700'>{word}</span>
+									</div>
+								))}
+							</div>
+
+							<div className='bg-amber-50 border border-amber-100 p-4 rounded-2xl flex gap-3 items-start'>
+								<div className='p-2 bg-amber-100 rounded-full text-amber-600'>
+									<Clipboard size={16} />
+								</div>
+								<p className='text-[10px] text-amber-800 font-medium leading-normal'>
+									Każdy kto posiada tę frazę, posiada Twoje pieniądze. Zapisz ją na kartce i schowaj w bezpiecznym miejscu.
+								</p>
+							</div>
+
+							<button
+								onClick={() => setOnboardingStep('verify')}
+								className='mt-auto bg-blue-600 text-white font-bold py-4 rounded-3xl shadow-lg shadow-blue-200'>
+								Zapisałem, przejdź dalej
+							</button>
+						</div>
+					)}
+
+					{onboardingStep === 'verify' && (
+						<div className='flex-1 flex flex-col space-y-6'>
+							<div className='space-y-2'>
+								<h2 className='text-xl font-bold'>Potwierdź frazę</h2>
+								<p className='text-xs text-slate-500'>Wpisz brakujące słowa, aby upewnić się, że poprawnie zapisałeś frazę seed.</p>
+							</div>
+
+							<div className='grid grid-cols-2 gap-3'>
+								{Array.from({ length: 6 }).map((_, idx) => (
+									<div key={idx} className='space-y-1'>
+										<label className='text-[10px] font-bold text-slate-400 uppercase ml-1'>Słowo {idx + 1}</label>
+										<input
+											type='text'
+											value={userInput[idx]}
+											onChange={(e) => {
+												const newIn = [...userInput];
+												newIn[idx] = e.target.value;
+												setUserInput(newIn);
+											}}
+											className='w-full bg-slate-50 border-2 border-slate-100 rounded-xl p-2 font-mono text-sm focus:border-blue-500 focus:outline-none transition-colors'
+											placeholder='?'
+										/>
+									</div>
+								))}
+							</div>
+
+							{onboardingError && (
+								<p className='text-red-500 text-[10px] font-bold text-center bg-red-50 p-2 rounded-xl animate-shake'>
+									⚠️ {onboardingError}
+								</p>
+							)}
+
+							<button
+								onClick={handleVerifyWallet}
+								className='mt-auto bg-emerald-500 text-white font-bold py-4 rounded-3xl shadow-lg shadow-emerald-200'>
+								Potwierdź portfel
+							</button>
+						</div>
+					)}
+				</div>
+			)}
+
+			{/* WIDOK GŁÓWNY (HOME) - Hidden during onboarding */}
+			{view === 'home' && (scenarioOrder !== 1 || onboardingStep === 'finished') && (
 				<div className='flex-1 overflow-y-auto pb-8'>
 					<div className='flex flex-col items-center py-6 border-b border-slate-100'>
 						<div className='bg-orange-100 text-orange-800 px-3 py-1 rounded-full text-xs font-bold mb-4 flex items-center gap-1'>
@@ -130,10 +255,10 @@ export default function WalletApp() {
 							$ {ethUsdValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
 						</p>
 
-						{/* Moduł 1 – informacja że trwa zaliczanie */}
-						{scenarioOrder === 1 && (
-							<div className='bg-emerald-50 border-2 border-emerald-200 rounded-xl px-4 py-2 text-emerald-700 text-sm font-semibold animate-pulse'>
-								✅ Portfel otwarty — zaliczam zadanie...
+						{/* Moduł 1 – informacja że trwa zaliczanie (only if somehow still here) */}
+						{scenarioOrder === 1 && onboardingStep === 'finished' && (
+							<div className='bg-emerald-50 border-2 border-emerald-200 rounded-xl px-4 py-2 text-emerald-700 text-sm font-semibold'>
+								✅ Portfel utworzony pomyślnie!
 							</div>
 						)}
 
@@ -266,6 +391,16 @@ export default function WalletApp() {
 						</button>
 					</div>
 				</div>
+			)}
+
+			{/* SUCCESS SCREEN */}
+			{view === 'success-transfer' && (
+				<TransactionSuccess 
+					title="Wysłano ETH"
+					amount={lastTxAmount}
+					symbol="ETH"
+					onClose={() => setView('home')}
+				/>
 			)}
 		</div>
 	);
