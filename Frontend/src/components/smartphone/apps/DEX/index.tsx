@@ -109,7 +109,7 @@ export default function MobileDEX({ onOpenFullscreen, onTaskComplete }: MobileDE
 				setTimeout(() => setSwapped(false), 3000);
 
 				// Jeśli użytkownik jest w trakcie zadania scenariuszowego
-				if (scenarioId) {
+				if (scenarioId === 'defi') {
 					setTimeout(() => {
 						onTaskComplete();
 					}, 1200);
