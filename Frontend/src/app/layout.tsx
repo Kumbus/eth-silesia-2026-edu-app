@@ -30,7 +30,7 @@ export default function RootLayout({
       lang='en'
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className='min-h-full flex flex-col'>
-        <GoogleOAuthProvider clientId='10566292422-hdcpl3bpqp35r73cv1d6bpb0avr2u2kr.apps.googleusercontent.com'>
+        <GoogleOAuthProvider clientId='998833154558-q7vgob2ci6b4u3cbtu1p67r8qu6l5shm.apps.googleusercontent.com'>
           {children}
         </GoogleOAuthProvider>
       </body>
