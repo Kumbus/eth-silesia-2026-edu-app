@@ -2,7 +2,7 @@ from fastapi import APIRouter
 
 from app.api.deps import BadgeServiceDep, CurrentUserDep, MarketServiceDep, UserServiceDep
 from app.schemas.badge import UserBadgeOut
-from app.schemas.market import BalanceItem
+from app.schemas.market import BalanceItem, BalanceTotalOut
 from app.schemas.user import UserPrivate, UserUpdate
 
 router = APIRouter(prefix="/users", tags=["users"])
@@ -50,9 +50,18 @@ async def get_my_badges(
     ]
 
 
-@router.get("/me/balance", response_model=list[BalanceItem], summary="Get authenticated user's coin balances")
+@router.get("/me/balance", response_model=list[BalanceItem], summary="Get authenticated user's coin balances with USD value")
 async def get_my_balance(
     current_user: CurrentUserDep,
     market_service: MarketServiceDep,
 ) -> list[BalanceItem]:
     return await market_service.get_user_balance(current_user)
+
+
+@router.get("/me/balance/usd-total", response_model=BalanceTotalOut, summary="Get total portfolio value in USD")
+async def get_my_balance_usd_total(
+    current_user: CurrentUserDep,
+    market_service: MarketServiceDep,
+) -> BalanceTotalOut:
+    total = await market_service.get_user_balance_usd_total(current_user)
+    return BalanceTotalOut(total_usd=total)

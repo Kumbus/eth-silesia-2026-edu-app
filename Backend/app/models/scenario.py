@@ -18,6 +18,9 @@ class Scenario(UUIDPrimaryKey, Base):
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     xp_reward: Mapped[float] = mapped_column(Float, nullable=False, default=150.0)
+    badge_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("badges.id", ondelete="SET NULL"), nullable=True
+    )
     token_reward_coin_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("coins.id", ondelete="SET NULL"), nullable=True
     )

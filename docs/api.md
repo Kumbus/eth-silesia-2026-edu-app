@@ -183,6 +183,8 @@ GET /api/users/me/badges
 ```
 GET /api/users/me/balance
 ```
+Returns all coins with non-zero balance. `usd_value` is computed from current pool reserves (coins without a direct USDC pool path return `null`).
+
 - Auth: `Bearer <access_token>`
 - Returns `200`:
 ```json
@@ -191,9 +193,24 @@ GET /api/users/me/balance
     "coin_id": "uuid",
     "symbol": "ETH",
     "name": "Ethereum",
-    "amount": "2.500000"
+    "amount": "2.500000",
+    "usd_value": "7500.00"
   }
 ]
+```
+
+---
+
+### Get Total Portfolio Value (USD)
+```
+GET /api/users/me/balance/usd-total
+```
+Sums `usd_value` of all held coins.
+
+- Auth: `Bearer <access_token>`
+- Returns `200`:
+```json
+{ "total_usd": "7620.50" }
 ```
 
 ---
@@ -357,7 +374,7 @@ GET /api/scenarios/{slug}/task
 ```
 POST /api/scenarios/{slug}/task/complete
 ```
-Marks `task_passed = true`. Grants XP, badges, and a token reward (0.01 ETH credited to the user's wallet).
+Marks `task_passed = true`. Grants XP, token reward (credited to the user's wallet), and the badge configured on the scenario (if any — idempotent, won't double-award).
 
 - Auth: `Bearer <access_token>`
 - Returns `200`:
@@ -365,9 +382,16 @@ Marks `task_passed = true`. Grants XP, badges, and a token reward (0.01 ETH cred
 {
   "message": "Task completed",
   "xp_gained": 150,
-  "badges_earned": ["first_trade"]
+  "badges_earned": ["wallet-rookie"]
 }
 ```
+
+Badges per scenario:
+| Scenario slug | Badge key |
+|---|---|
+| `intro` | `wallet-rookie` (+50 XP) |
+| `defi` | `dex-explorer` (+100 XP) |
+| `transfers` | — |
 
 ---
 
@@ -421,7 +445,7 @@ GET /api/market/pools
 ```
 POST /api/exchange
 ```
-Executes an AMM swap (`x * y = k`) against the matching liquidity pool. Updates pool reserves.
+Executes an AMM swap (`x * y = k`) with BFS multi-hop routing. Updates pool reserves. Awards 10 XP to the user; first ever swap also awards the `wallet-rookie` badge (+50 XP).
 
 - Auth: `Bearer <access_token>`
 - Body:
@@ -429,20 +453,28 @@ Executes an AMM swap (`x * y = k`) against the matching liquidity pool. Updates 
 {
   "from_coin_id": "uuid",
   "to_coin_id": "uuid",
-  "from_amount": "1.5"
+  "from_amount": "1.5",
+  "min_to_amount": "2700.00"
 }
 ```
+`min_to_amount` is optional — if provided and `to_amount < min_to_amount` the request is rejected (slippage guard).
+
 - Returns `201`:
 ```json
 {
   "id": "uuid",
-  "from_coin": { "symbol": "ETH" },
-  "to_coin": { "symbol": "USDC" },
+  "from_coin": { "id": "uuid", "symbol": "ETH", "name": "Ethereum" },
+  "to_coin": { "id": "uuid", "symbol": "USDC", "name": "USD Coin" },
   "from_amount": "1.500000",
-  "to_amount": "2729.67",
+  "to_amount": "2729.670000",
+  "slippage": "0.00000100",
   "fee_amount": "0.004500",
   "xp_gained": 10.0,
-  "created_at": "2026-04-09T12:00:00Z"
+  "created_at": "2026-04-09T12:00:00Z",
+  "route": [
+    { "id": "uuid", "symbol": "ETH", "name": "Ethereum" },
+    { "id": "uuid", "symbol": "USDC", "name": "USD Coin" }
+  ]
 }
 ```
 
@@ -453,8 +485,10 @@ Executes an AMM swap (`x * y = k`) against the matching liquidity pool. Updates 
 GET /api/exchange/history
 ```
 - Auth: `Bearer <access_token>`
-- Query params: `page=1`, `page_size=20`
-- Returns `200`: paginated array of exchange objects (current user only)
+- Query params:
+  - `page=1`, `page_size=20`
+  - `since` — ISO 8601 datetime (UTC); returns only trades at or after this timestamp (e.g. `2026-04-16T00:00:00Z`)
+- Returns `200`: paginated array of exchange objects (current user only), including `xp_gained` per trade
 
 ---
 
@@ -534,14 +568,14 @@ GET /api/leaderboard/xp
 ```
 GET /api/leaderboard/trading
 ```
-Ranked by total portfolio value in USDC.
+Ranked by total portfolio value in USD. All coins are converted to USD using current pool reserve prices (coins with no USDC path are excluded). This reflects the true multi-asset portfolio value, not only the USDC balance.
 
 - Auth: `Bearer <access_token>`
 - Query params: `page=1`, `page_size=20`
 - Returns `200`:
 ```json
 [
-  { "rank": 1, "user_id": "uuid", "full_name": "Jan K.", "portfolio_value_usdc": "15230.50" }
+  { "rank": 1, "user_id": "uuid", "full_name": "Jan K.", "avatar_url": "...", "portfolio_value_usdc": "15230.50" }
 ]
 ```
 
