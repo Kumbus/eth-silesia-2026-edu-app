@@ -66,15 +66,29 @@ _ACT3 = uuid.UUID("80000000-0000-0000-0000-000000000003")
 _ACT4 = uuid.UUID("80000000-0000-0000-0000-000000000004")
 _ACT5 = uuid.UUID("80000000-0000-0000-0000-000000000005")
 _ACT_MARKET_MAKER = uuid.UUID("80000000-0000-0000-0000-000000000006")
+_ACT7  = uuid.UUID("80000000-0000-0000-0000-000000000007")
+_ACT8  = uuid.UUID("80000000-0000-0000-0000-000000000008")
+_ACT9  = uuid.UUID("80000000-0000-0000-0000-000000000009")
+_ACT10 = uuid.UUID("80000000-0000-0000-0000-000000000010")
+_ACT11 = uuid.UUID("80000000-0000-0000-0000-000000000011")
+_ACT12 = uuid.UUID("80000000-0000-0000-0000-000000000012")
+_ACT13 = uuid.UUID("80000000-0000-0000-0000-000000000013")
 
 # Dev: Users
 _U1 = uuid.UUID("90000000-0000-0000-0000-000000000001")
 _U2 = uuid.UUID("90000000-0000-0000-0000-000000000002")
 
 # Dev: Agents
-_AG1 = uuid.UUID("a0000000-0000-0000-0000-000000000001")
-_AG2 = uuid.UUID("a0000000-0000-0000-0000-000000000002")
-_AG3 = uuid.UUID("a0000000-0000-0000-0000-000000000003")
+_AG1  = uuid.UUID("a0000000-0000-0000-0000-000000000001")
+_AG2  = uuid.UUID("a0000000-0000-0000-0000-000000000002")
+_AG3  = uuid.UUID("a0000000-0000-0000-0000-000000000003")
+_AG4  = uuid.UUID("a0000000-0000-0000-0000-000000000004")
+_AG5  = uuid.UUID("a0000000-0000-0000-0000-000000000005")
+_AG6  = uuid.UUID("a0000000-0000-0000-0000-000000000006")
+_AG7  = uuid.UUID("a0000000-0000-0000-0000-000000000007")
+_AG8  = uuid.UUID("a0000000-0000-0000-0000-000000000008")
+_AG9  = uuid.UUID("a0000000-0000-0000-0000-000000000009")
+_AG10 = uuid.UUID("a0000000-0000-0000-0000-000000000010")
 
 # Dev: Events
 _EV1 = uuid.UUID("00000000-0000-4000-8000-000000000001")
@@ -214,10 +228,17 @@ async def _seed_dev(session: AsyncSession) -> None:
     session.add_all([
         Actor(id=_ACT1, actor_type="user",  icon_url="https://example.com/icons/alicja.png"),
         Actor(id=_ACT2, actor_type="user",  icon_url="https://example.com/icons/bartek.png"),
-        Actor(id=_ACT3, actor_type="agent", icon_url="https://example.com/icons/save.png"),
-        Actor(id=_ACT4, actor_type="agent", icon_url="https://example.com/icons/risk.png"),
-        Actor(id=_ACT5, actor_type="agent", icon_url="https://example.com/icons/balanced.png"),
+        Actor(id=_ACT3,  actor_type="agent",        icon_url="https://example.com/icons/save.png"),
+        Actor(id=_ACT4,  actor_type="agent",        icon_url="https://example.com/icons/risk.png"),
+        Actor(id=_ACT5,  actor_type="agent",        icon_url="https://example.com/icons/balanced.png"),
         Actor(id=_ACT_MARKET_MAKER, actor_type="market-maker", icon_url="https://example.com/icons/market-maker.png"),
+        Actor(id=_ACT7,  actor_type="agent",        icon_url="https://example.com/icons/fomo.png"),
+        Actor(id=_ACT8,  actor_type="agent",        icon_url="https://example.com/icons/contrarian.png"),
+        Actor(id=_ACT9,  actor_type="agent",        icon_url="https://example.com/icons/hodler.png"),
+        Actor(id=_ACT10, actor_type="agent",        icon_url="https://example.com/icons/degen.png"),
+        Actor(id=_ACT11, actor_type="agent",        icon_url="https://example.com/icons/macro.png"),
+        Actor(id=_ACT12, actor_type="agent",        icon_url="https://example.com/icons/sentinel.png"),
+        Actor(id=_ACT13, actor_type="agent",        icon_url="https://example.com/icons/momentum.png"),
     ])
 
     # ── Users ────────────────────────────────────────────────────────────────
@@ -255,6 +276,69 @@ async def _seed_dev(session: AsyncSession) -> None:
             system_prompt=ACTIVE_AGENT_PERSONAS["balanced"],
             actor_id=_ACT5,
         ),
+        Agent(
+            id=_AG4,
+            agent_key="fomo",
+            name="FOMO Agent",
+            description="Chases rallies and panic-sells into stables only during acute collapses.",
+            strategy_type="aggressive",
+            system_prompt=ACTIVE_AGENT_PERSONAS["fomo"],
+            actor_id=_ACT7,
+        ),
+        Agent(
+            id=_AG5,
+            agent_key="contrarian",
+            name="Contrarian Agent",
+            description="Buys fear and sells euphoria, fading crowd sentiment extremes.",
+            strategy_type="balanced",
+            system_prompt=ACTIVE_AGENT_PERSONAS["contrarian"],
+            actor_id=_ACT8,
+        ),
+        Agent(
+            id=_AG6,
+            agent_key="hodler",
+            name="Hodler Agent",
+            description="Almost never sells; treats every dip as an accumulation opportunity.",
+            strategy_type="conservative",
+            system_prompt=ACTIVE_AGENT_PERSONAS["hodler"],
+            actor_id=_ACT9,
+        ),
+        Agent(
+            id=_AG7,
+            agent_key="degen",
+            name="Degen Agent",
+            description="All-in on maximum upside driven by narrative and hype.",
+            strategy_type="aggressive",
+            system_prompt=ACTIVE_AGENT_PERSONAS["degen"],
+            actor_id=_ACT10,
+        ),
+        Agent(
+            id=_AG8,
+            agent_key="macro",
+            name="Macro Agent",
+            description="Reacts only to fundamental macro and regulatory catalysts, ignores noise.",
+            strategy_type="balanced",
+            system_prompt=ACTIVE_AGENT_PERSONAS["macro"],
+            actor_id=_ACT11,
+        ),
+        Agent(
+            id=_AG9,
+            agent_key="sentinel",
+            name="Sentinel Agent",
+            description="Exits at the first sign of weakness; re-enters only when risk is resolved.",
+            strategy_type="conservative",
+            system_prompt=ACTIVE_AGENT_PERSONAS["sentinel"],
+            actor_id=_ACT12,
+        ),
+        Agent(
+            id=_AG10,
+            agent_key="momentum",
+            name="Momentum Agent",
+            description="Rides directional trends and rotates out when momentum reverses.",
+            strategy_type="aggressive",
+            system_prompt=ACTIVE_AGENT_PERSONAS["momentum"],
+            actor_id=_ACT13,
+        ),
     ])
 
     # ── Liquidity pools ──────────────────────────────────────────────────────
@@ -277,9 +361,38 @@ async def _seed_dev(session: AsyncSession) -> None:
         ActorCoinBalance(actor_id=_ACT4, coin_id=_C_USDC, amount=Decimal("1100")),
         ActorCoinBalance(actor_id=_ACT4, coin_id=_C_ETH,  amount=Decimal("1.2")),
         ActorCoinBalance(actor_id=_ACT4, coin_id=_C_SOL,  amount=Decimal("18")),
-        ActorCoinBalance(actor_id=_ACT5, coin_id=_C_USDC, amount=Decimal("1300")),
-        ActorCoinBalance(actor_id=_ACT5, coin_id=_C_ETH,  amount=Decimal("0.95")),
-        ActorCoinBalance(actor_id=_ACT5, coin_id=_C_SOL,  amount=Decimal("12")),
+        ActorCoinBalance(actor_id=_ACT5,  coin_id=_C_USDC, amount=Decimal("1300")),
+        ActorCoinBalance(actor_id=_ACT5,  coin_id=_C_ETH,  amount=Decimal("0.95")),
+        ActorCoinBalance(actor_id=_ACT5,  coin_id=_C_SOL,  amount=Decimal("12")),
+        # fomo — mostly volatile, small stable cushion
+        ActorCoinBalance(actor_id=_ACT7,  coin_id=_C_ETH,  amount=Decimal("1.4")),
+        ActorCoinBalance(actor_id=_ACT7,  coin_id=_C_SOL,  amount=Decimal("22")),
+        ActorCoinBalance(actor_id=_ACT7,  coin_id=_C_USDC, amount=Decimal("300")),
+        # contrarian — balanced across all assets
+        ActorCoinBalance(actor_id=_ACT8,  coin_id=_C_ETH,  amount=Decimal("0.9")),
+        ActorCoinBalance(actor_id=_ACT8,  coin_id=_C_SOL,  amount=Decimal("14")),
+        ActorCoinBalance(actor_id=_ACT8,  coin_id=_C_USDC, amount=Decimal("1200")),
+        ActorCoinBalance(actor_id=_ACT8,  coin_id=_C_DAI,  amount=Decimal("400")),
+        # hodler — heavy ETH, minimal stables
+        ActorCoinBalance(actor_id=_ACT9,  coin_id=_C_ETH,  amount=Decimal("2.5")),
+        ActorCoinBalance(actor_id=_ACT9,  coin_id=_C_SOL,  amount=Decimal("30")),
+        ActorCoinBalance(actor_id=_ACT9,  coin_id=_C_USDC, amount=Decimal("100")),
+        # degen — maximum volatile exposure, almost no stables
+        ActorCoinBalance(actor_id=_ACT10, coin_id=_C_ETH,  amount=Decimal("1.8")),
+        ActorCoinBalance(actor_id=_ACT10, coin_id=_C_SOL,  amount=Decimal("35")),
+        ActorCoinBalance(actor_id=_ACT10, coin_id=_C_USDC, amount=Decimal("80")),
+        # macro — ETH-weighted with solid stable reserve
+        ActorCoinBalance(actor_id=_ACT11, coin_id=_C_ETH,  amount=Decimal("1.1")),
+        ActorCoinBalance(actor_id=_ACT11, coin_id=_C_USDC, amount=Decimal("1500")),
+        ActorCoinBalance(actor_id=_ACT11, coin_id=_C_DAI,  amount=Decimal("500")),
+        # sentinel — predominantly stables, small volatile allocation
+        ActorCoinBalance(actor_id=_ACT12, coin_id=_C_USDC, amount=Decimal("2000")),
+        ActorCoinBalance(actor_id=_ACT12, coin_id=_C_ETH,  amount=Decimal("0.4")),
+        ActorCoinBalance(actor_id=_ACT12, coin_id=_C_SOL,  amount=Decimal("5")),
+        # momentum — diversified, ready to rotate fast
+        ActorCoinBalance(actor_id=_ACT13, coin_id=_C_ETH,  amount=Decimal("1.0")),
+        ActorCoinBalance(actor_id=_ACT13, coin_id=_C_SOL,  amount=Decimal("16")),
+        ActorCoinBalance(actor_id=_ACT13, coin_id=_C_USDC, amount=Decimal("1100")),
     ])
 
     # ── Exchanges ────────────────────────────────────────────────────────────
