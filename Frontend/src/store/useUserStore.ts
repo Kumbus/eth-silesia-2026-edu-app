@@ -12,6 +12,7 @@ interface UserState {
 	xp: number; // Experience points
 	level: number; // Current level (unlocks map locations)
 	avatarUrl: string | null;
+	loginStreak: number;
 
 	// --- ACTIONS (State-modifying functions) ---
 	login: (username: string, token: string, refreshToken: string | null, xp: number, level: number) => void;
@@ -32,6 +33,7 @@ export const useUserStore = create<UserState>()(
 			xp: 0,
 			level: 1,
 			avatarUrl: null,
+			loginStreak: 0,
 
 			login: (username, token, refreshToken, xp, level) => {
 				Cookies.set('access_token', token, { expires: 7 });
@@ -67,6 +69,7 @@ export const useUserStore = create<UserState>()(
 					balance: 0,
 					xp: 0,
 					level: 1,
+					loginStreak: 0,
 				}),
 			setUserData: (data) => set((state) => ({ ...state, ...data })),
 		}),
