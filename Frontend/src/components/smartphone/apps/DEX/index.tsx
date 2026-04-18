@@ -19,22 +19,14 @@ interface MobileDEXProps {
 }
 
 export default function MobileDEX({ onOpenFullscreen, onTaskComplete }: MobileDEXProps) {
-<<<<<<< HEAD
-  const { dexUnlocked, scenarioId } = useSmartphoneStore();
-  const { coins, loading: coinsLoading, refresh: refreshCoins } = useCoinList();
-  const { balances, refreshBalances } = useBalances();
-  const { pools, loading: poolsLoading } = usePools();
-=======
 	const { dexUnlocked, scenarioId } = useSmartphoneStore();
 	const { coins, loading: coinsLoading, refresh: refreshCoins } = useCoinList();
 	const { balances, refreshBalances } = useBalances();
 	const { pools, loading: poolsLoading } = usePools();
 	const { showDialog } = useDialogStore();
->>>>>>> 1f1f754126b9287743e8ff151053a3883d063750
 
   const loading = coinsLoading || poolsLoading;
 
-<<<<<<< HEAD
   const handleSwapSuccess = () => {
     refreshCoins();
     refreshBalances();
@@ -42,7 +34,6 @@ export default function MobileDEX({ onOpenFullscreen, onTaskComplete }: MobileDE
       setTimeout(() => onTaskComplete(), 1200);
     }
   };
-=======
 	const [fromToken, setFromToken] = useState<Coin | null>(null);
 	const [toToken, setToToken] = useState<Coin | null>(null);
 	const [fromAmount, setFromAmount] = useState('');
@@ -51,14 +42,6 @@ export default function MobileDEX({ onOpenFullscreen, onTaskComplete }: MobileDE
 	const [error, setError] = useState<string | null>(null);
 	const [lastSwapAmount, setLastSwapAmount] = useState('0');
 	const [showSuccess, setShowSuccess] = useState(false);
->>>>>>> 1f1f754126b9287743e8ff151053a3883d063750
-
-  const [fromToken, setFromToken] = useState<Coin | null>(null);
-  const [toToken, setToToken] = useState<Coin | null>(null);
-  const [fromAmount, setFromAmount] = useState('');
-  const [swapped, setSwapped] = useState(false);
-  const [swapLoading, setSwapLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   // Auto-select defaults once coins are loaded
   useEffect(() => {
@@ -107,29 +90,10 @@ export default function MobileDEX({ onOpenFullscreen, onTaskComplete }: MobileDE
     if (currentBalance > 0) {
       setFromAmount(currentBalance.toString());
     }
-  };
+  }; 
 
-<<<<<<< HEAD
   const handleSwap = async () => {
     if (!fromToken || !toToken || !fromAmount || parseFloat(fromAmount) <= 0 || isBalanceExceeded || swapLoading) return;
-=======
-			if (res.ok) {
-				setSwapped(true);
-				setLastSwapAmount(toAmount);
-				setFromAmount('');
-				refreshCoins();
-				refreshBalances();
-				
-				setShowSuccess(true);
-				
-				showDialog(['Wymiana zakończona sukcesem!', `Otrzymałeś ${toAmount} ${toToken?.symbol}.`], 'EthDEX');
-				
-				// Reset swapped state after 3 seconds
-				setTimeout(() => setSwapped(false), 3000);
->>>>>>> 1f1f754126b9287743e8ff151053a3883d063750
-
-    setSwapLoading(true);
-    setError(null);
 
     try {
       const token = Cookies.get('access_token');
@@ -201,7 +165,6 @@ export default function MobileDEX({ onOpenFullscreen, onTaskComplete }: MobileDE
           Exchange Tokens
         </p>
 
-<<<<<<< HEAD
         {loading ? (
           <div className='flex-1 flex items-center justify-center'>
             <Loader2 className='animate-spin text-slate-500' size={32} />
@@ -212,40 +175,5 @@ export default function MobileDEX({ onOpenFullscreen, onTaskComplete }: MobileDE
       </div>
     </div>
   );
-=======
-						{error && <p className='text-[10px] text-red-500 text-center font-bold'>{error}</p>}
-
-						{/* Swap button */}
-						<button
-							onClick={handleSwap}
-							disabled={!fromAmount || parseFloat(fromAmount) <= 0 || swapped || swapLoading || isBalanceExceeded}
-							className={`w-full py-4 rounded-2xl font-bold text-base transition-all flex items-center justify-center gap-2 ${
-								swapped
-									? 'bg-emerald-500 text-white cursor-default'
-									: !fromAmount || parseFloat(fromAmount) <= 0 || swapLoading || isBalanceExceeded
-									? 'bg-slate-700 text-slate-500 cursor-not-allowed'
-									: 'bg-gradient-to-r from-violet-600 to-pink-500 hover:from-violet-500 hover:to-pink-400 text-white shadow-lg shadow-violet-900/40 active:scale-95'
-							}`}>
-							{swapLoading && <Loader2 size={18} className='animate-spin' />}
-							{swapped ? '✅ Swap wykonany!' : swapLoading ? 'Przetwarzanie...' : isBalanceExceeded ? 'Niewystarczające saldo' : 'Swap'}
-						</button>
-					</>
-				)}
-			</div>
-
-			{showSuccess && (
-				<div className="absolute inset-0 z-50">
-					<TransactionSuccess 
-						title="Wymiana wykonana"
-						amount={lastSwapAmount}
-						symbol={toToken?.symbol || ''}
-						onClose={() => setShowSuccess(false)}
-						dark
-					/>
-				</div>
-			)}
-		</div>
-	);
->>>>>>> 1f1f754126b9287743e8ff151053a3883d063750
 }
 
