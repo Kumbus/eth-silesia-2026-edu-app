@@ -22,6 +22,13 @@ class EventRepository(BaseRepository[Event]):
         )
         return list(result.scalars().all())
 
+    async def get_all(self, page: int = 1, page_size: int = 20) -> list[Event]:
+        offset = (page - 1) * page_size
+        result = await self.db.execute(
+            select(Event).order_by(Event.created_at.desc()).limit(page_size).offset(offset)
+        )
+        return list(result.scalars().all())
+
 
 class AgentRepository(BaseRepository[Agent]):
     def __init__(self, db) -> None:

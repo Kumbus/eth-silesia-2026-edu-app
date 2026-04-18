@@ -18,6 +18,7 @@ from app.repositories.market_repository import (
     ExchangeRepository,
     LiquidityPoolRepository,
 )
+from app.repositories.agent_repository import EventRepository
 from app.repositories.oauth_account_repository import OAuthAccountRepository
 from app.repositories.scenario_repository import ScenarioRepository
 from app.repositories.token_repository import TokenRepository
@@ -127,3 +128,10 @@ ScenarioServiceDep = Annotated[ScenarioService, Depends(_get_scenario_service)]
 BadgeServiceDep = Annotated[BadgeService, Depends(_get_badge_service)]
 MarketServiceDep = Annotated[MarketService, Depends(_get_market_service)]
 LeaderboardServiceDep = Annotated[LeaderboardService, Depends(_get_leaderboard_service)]
+
+
+def _get_event_repository(db: DBDep) -> EventRepository:
+    return EventRepository(db)
+
+
+EventRepositoryDep = Annotated[EventRepository, Depends(_get_event_repository)]
