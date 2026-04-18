@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { usePathname } from 'next/navigation';
 import { LocationNode } from '@/components/map/LocationNode';
 import { mapLocations } from '@/components/map/mapLocations';
 import { useGameStore } from '@/store/useGameStore';
@@ -14,11 +15,22 @@ export default function MapBackdrop({ dim = 0.6, showNodes = false, backgroundIm
   useEffect(() => {
     setIsMounted(true);
 
-    let root = document.getElementById('map-nodes-root');
+    // Prefer injecting nodes into the main map element so percentage positions/sizes are relative to the map.
+    const mapEl = document.getElementById('main-map');
+
+    let root: HTMLElement | null = document.getElementById('map-nodes-root');
     if (!root) {
       root = document.createElement('div');
       root.id = 'map-nodes-root';
-      document.body.appendChild(root);
+      // If main map exists, append inside it so node percentages match the map size. Otherwise append to body.
+      if (mapEl) {
+        root.style.position = 'absolute';
+        root.style.inset = '0px';
+        root.style.pointerEvents = 'auto';
+        mapEl.appendChild(root);
+      } else {
+        document.body.appendChild(root);
+      }
     }
     setPortalRoot(root);
 
@@ -29,26 +41,29 @@ export default function MapBackdrop({ dim = 0.6, showNodes = false, backgroundIm
 
   if (!isMounted) return null;
 
-  const nodesLayer =
-    showNodes && portalRoot
-      ? createPortal(
-          <div className="fixed inset-0 z-50 pointer-events-auto">
-            {mapLocations.map((location) => {
-              const isUnlocked = playerLevel >= location.requiredLevel;
-              const isCurrent = playerLevel === location.requiredLevel;
-              return (
-                <LocationNode
-                  key={location.id}
-                  location={location}
-                  isUnlocked={isUnlocked}
-                  isCurrent={isCurrent}
-                />
-              );
-            })}
-          </div>,
-          portalRoot
-        )
-      : null;
+  const pathname = usePathname();
+  const hideOnAuth = pathname === '/login' || pathname === '/register';
+  const canShowNodes = showNodes && portalRoot && !hideOnAuth;
+
+  const nodesLayer = canShowNodes
+    ? createPortal(
+        <div className="fixed inset-0 z-50 pointer-events-auto">
+          {mapLocations.map((location) => {
+            const isUnlocked = playerLevel >= location.requiredLevel;
+            const isCurrent = playerLevel === location.requiredLevel;
+            return (
+              <LocationNode
+                key={location.id}
+                location={location}
+                isUnlocked={isUnlocked}
+                isCurrent={isCurrent}
+              />
+            );
+          })}
+        </div>,
+        portalRoot
+      )
+    : null;
 
   return (
     <>
