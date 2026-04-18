@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import Cookies from 'js-cookie';
 
 interface UserState {
 	// --- DANE UŻYTKOWNIKA ---
@@ -10,34 +11,46 @@ interface UserState {
 	balance: number; // Stan konta w portfelu (np. startowe 0.15 ETH)
 	xp: number; // Punkty doświadczenia
 	level: number; // Aktualny poziom (odblokowuje lokacje na mapie)
+	avatarUrl: string | null;
 
 	// --- AKCJE (Funkcje modyfikujące stan) ---
-	login: (username: string) => void;
+	login: (username: string, token: string, refreshToken: string | null, xp: number, level: number) => void;
 	logout: () => void;
 	addXp: (amount: number) => void;
 	modifyBalance: (amount: number) => void; // Może być na plus lub na minus
 	levelUp: () => void;
 	resetUser: () => void; // Do testów/resetu gry
+	setUserData: (data: Partial<UserState>) => void;
 }
 
 export const useUserStore = create<UserState>()(
 	persist(
 		(set) => ({
-			isLoggedIn: true,
+			isLoggedIn: false,
 			username: null,
-			balance: 0.15,
+			balance: 0,
 			xp: 0,
 			level: 1,
+			avatarUrl: null,
 
-			login: (username) => set({ isLoggedIn: true, username }),
+			login: (username, token, refreshToken, xp, level) => {
+				Cookies.set('access_token', token, { expires: 7 });
+				if (refreshToken) {
+					Cookies.set('refresh_token', refreshToken, { expires: 30 });
+				}
+				set({ isLoggedIn: true, username, xp, level });
+			},
 
-			logout: () => set({ isLoggedIn: false, username: null }),
+			logout: () => {
+				Cookies.remove('access_token');
+				Cookies.remove('refresh_token');
+				set({ isLoggedIn: false, username: null });
+			},
 
 			addXp: (amount) =>
 				set((state) => {
 					const newXp = state.xp + amount;
-					const newLevel = Math.floor(newXp / 100) + 1;
-					return { xp: newXp, level: newLevel };
+					return { xp: newXp };
 				}),
 
 			modifyBalance: (amount) =>
@@ -51,10 +64,11 @@ export const useUserStore = create<UserState>()(
 				set({
 					isLoggedIn: false,
 					username: null,
-					balance: 0.15,
+					balance: 0,
 					xp: 0,
 					level: 1,
 				}),
+			setUserData: (data) => set((state) => ({ ...state, ...data })),
 		}),
 		{
 			name: 'eth-silesia-user-storage',

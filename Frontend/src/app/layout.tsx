@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
 import GlobalGameUI from '@/components/ui/GlobalGameUI';
 import GlobalMapBackground from '@/components/shared/GlobalMapBackground';
+import { GoogleOAuthProvider } from '@react-oauth/google';
 
 const geistSans = Geist({
 	variable: '--font-geist-sans',
@@ -30,8 +31,11 @@ export default function RootLayout({
 			className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
 			<body className='min-h-full flex flex-col'>
 				<GlobalMapBackground />
-				{children}
+				
 				<GlobalGameUI />
+				<GoogleOAuthProvider clientId='998833154558-q7vgob2ci6b4u3cbtu1p67r8qu6l5shm.apps.googleusercontent.com'>
+					{children}
+				</GoogleOAuthProvider>
 			</body>
 		</html>
 	);

@@ -1,39 +1,92 @@
 'use client';
 
-import { useState } from 'react';
-import {
-	Send,
-	ArrowDownToLine,
-	ArrowRightLeft,
-	CreditCard,
-	ChevronLeft,
-	CheckCircle2,
-} from 'lucide-react';
 import { useSmartphoneStore } from '@/store/useSmartphoneStore';
 import { useUserStore } from '@/store/useUserStore';
+import {
+	ArrowDownToLine,
+	ArrowRightLeft,
+	ChevronLeft,
+	Clipboard,
+	Send
+} from 'lucide-react';
+import { useEffect, useState, useMemo } from 'react';
+import Cookies from 'js-cookie';
+import { useBalances } from '@/hooks/useBalances';
+import { useCoinList } from '@/hooks/useCoinList';
 
 export default function WalletApp() {
-	// Lokalne zarządzanie widokiem wewnątrz aplikacji
 	const [view, setView] = useState<'home' | 'send'>('home');
 	const [addressInput, setAddressInput] = useState('');
 
-	// Akcja wywoływana, gdy zadanie zostaje ukończone
-	const { completeTask } = useSmartphoneStore();
-
-	const { balance, modifyBalance, addXp } = useUserStore();
+	const { balances, loading: balancesLoading } = useBalances();
+	const { coins } = useCoinList();
+	const { completeTask, scenarioId } = useSmartphoneStore();
+	const { balance: globalUsdcBalance } = useUserStore(); // Still useful for reference but not for main ETH display
 
 	const SEND_AMOUNT = 0.01;
 
+	// Jaki order ma aktualny scenariusz (null = nieznany, ładowanie)
+	const [scenarioOrder, setScenarioOrder] = useState<number | null>(null);
+
+	// Identify ETH data
+	const ethCoin = useMemo(() => coins.find(c => c.symbol === 'ETH'), [coins]);
+	const ethBalance = useMemo(() => {
+		if (!ethCoin) return 0;
+		return balances[ethCoin.id] || 0;
+	}, [balances, ethCoin]);
+
+	const ethUsdValue = useMemo(() => {
+		if (!ethCoin) return 0;
+		return ethBalance * Number(ethCoin.price || 0);
+	}, [ethBalance, ethCoin]);
+
+	// Pobierz order scenariusza żeby wiedzieć który tryb walidacji zastosować
+	useEffect(() => {
+		console.log(scenarioId)
+		if (!scenarioId) return;
+		const fetchOrder = async () => {
+			try {
+				const token = Cookies.get('access_token');
+				const res = await fetch(`http://localhost:8000/api/scenarios/${scenarioId}`, {
+					headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+				});
+				if (res.ok) {
+					const data = await res.json();
+					if (data.order !== undefined) {
+						setScenarioOrder(data.order);
+					}
+				}
+			} catch (e) {
+				console.error('Błąd pobierania scenariusza:', e);
+			}
+		};
+		fetchOrder();
+	}, [scenarioId]);
+
+	// --- MODUŁ 1: samo otwarcie portfela zalicza zadanie ---
+	useEffect(() => {
+		console.log(scenarioOrder)
+		if (scenarioOrder === 1) {
+			const timer = setTimeout(() => {
+				completeTask();
+			}, 500);
+			return () => clearTimeout(timer);
+		}
+	// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [scenarioOrder]);
+
+	// --- MODUŁ 2: transfer z adresem ze schowka ---
+	const handlePasteFromClipboard = async () => {
+		try {
+			const text = await navigator.clipboard.readText();
+			setAddressInput(text);
+		} catch (e) {
+			console.error('Brak dostępu do schowka:', e);
+		}
+	};
+
 	const handleSend = () => {
-		// Sprawdzamy czy adres jest długi i czy gracz ma wystarczająco środków
-		if (addressInput.length > 5 && balance >= SEND_AMOUNT) {
-			// 1. Odejmujemy środki z wirtualnego konta
-			modifyBalance(-SEND_AMOUNT);
-
-			// 2. Dodajemy nagrodę za wykonanie zadania (np. 50 XP)
-			addXp(50);
-
-			// 3. Zamykamy zadanie z sukcesem
+		if (addressInput.length > 5 && ethBalance >= SEND_AMOUNT) {
 			completeTask();
 		}
 	};
@@ -71,14 +124,21 @@ export default function WalletApp() {
 							Konto 1 <span className='text-orange-400'>0x71...3fA2</span>
 						</div>
 						<h1 className='text-4xl font-light mb-1'>
-							{balance} <span className='text-xl font-bold'>ETH</span>
+							{ethBalance.toLocaleString(undefined, { maximumFractionDigits: 6 })} <span className='text-xl font-bold text-slate-400'>ETH</span>
 						</h1>
 						<p className='text-slate-500 font-medium mb-6'>
-							{(balance * 450.2).toFixed(2)} USD
+							$ {ethUsdValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
 						</p>
 
+						{/* Moduł 1 – informacja że trwa zaliczanie */}
+						{scenarioOrder === 1 && (
+							<div className='bg-emerald-50 border-2 border-emerald-200 rounded-xl px-4 py-2 text-emerald-700 text-sm font-semibold animate-pulse'>
+								✅ Portfel otwarty — zaliczam zadanie...
+							</div>
+						)}
+
 						{/* Przyciski Akcji */}
-						<div className='flex gap-4'>
+						<div className='flex gap-4 mt-4'>
 							<button className='flex flex-col items-center gap-2 group'>
 								<div className='w-12 h-12 rounded-full bg-blue-500 text-white flex items-center justify-center group-hover:bg-blue-600 transition-colors'>
 									<ArrowDownToLine size={20} />
@@ -86,14 +146,17 @@ export default function WalletApp() {
 								<span className='text-xs font-bold text-blue-500'>Odbierz</span>
 							</button>
 
-							<button
-								onClick={() => setView('send')}
-								className='flex flex-col items-center gap-2 group'>
-								<div className='w-12 h-12 rounded-full bg-blue-500 text-white flex items-center justify-center group-hover:bg-blue-600 transition-colors shadow-md shadow-blue-200'>
-									<Send size={20} className='-ml-1' />
-								</div>
-								<span className='text-xs font-bold text-blue-500'>Wyślij</span>
-							</button>
+							{/* Moduł 2 + inne: przycisk Wyślij */}
+							{scenarioOrder !== 1 && (
+								<button
+									onClick={() => setView('send')}
+									className='flex flex-col items-center gap-2 group'>
+									<div className='w-12 h-12 rounded-full bg-blue-500 text-white flex items-center justify-center group-hover:bg-blue-600 transition-colors shadow-md shadow-blue-200'>
+										<Send size={20} className='-ml-1' />
+									</div>
+									<span className='text-xs font-bold text-blue-500'>Wyślij</span>
+								</button>
+							)}
 
 							<button className='flex flex-col items-center gap-2 group'>
 								<div className='w-12 h-12 rounded-full bg-blue-500 text-white flex items-center justify-center group-hover:bg-blue-600 transition-colors'>
@@ -116,23 +179,30 @@ export default function WalletApp() {
 
 					{/* Lista Tokenów */}
 					<div className='p-4 space-y-4'>
-						<div className='flex items-center justify-between'>
-							<div className='flex items-center gap-3'>
-								<div className='w-10 h-10 bg-slate-800 rounded-full flex items-center justify-center text-white font-bold text-xs'>
-									ETH
+						{Object.entries(balances).map(([coinId, amount]) => {
+							const coin = coins.find(c => c.id === coinId);
+							if (!coin || amount <= 0) return null;
+							const usdVal = amount * Number(coin.price || 0);
+							return (
+								<div key={coinId} className='flex items-center justify-between group cursor-pointer'>
+									<div className='flex items-center gap-3'>
+										<div className='w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-[10px] shadow-sm' style={{ backgroundColor: coin.color || '#64748b' }}>
+											{coin.symbol.slice(0, 2)}
+										</div>
+										<div>
+											<p className='font-bold text-sm text-slate-700'>{coin.name}</p>
+											<p className='text-xs text-slate-500'>{amount.toLocaleString(undefined, { maximumFractionDigits: 6 })} {coin.symbol}</p>
+										</div>
+									</div>
+									<p className='font-bold text-sm text-slate-700'>$ {usdVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
 								</div>
-								<div>
-									<p className='font-bold text-sm'>Ethereum</p>
-									<p className='text-xs text-slate-500'>0.15 ETH</p>
-								</div>
-							</div>
-							<p className='font-bold text-sm'>$ 450.20</p>
-						</div>
+							);
+						})}
 					</div>
 				</div>
 			)}
 
-			{/* WIDOK WYSYŁANIA ZADANIA (SEND) */}
+			{/* WIDOK WYSYŁANIA (SEND) — Moduł 2+ */}
 			{view === 'send' && (
 				<div className='flex-1 flex flex-col p-4 animate-in slide-in-from-right-8 duration-200'>
 					<h2 className='text-xl font-bold mb-6'>Wyślij do</h2>
@@ -141,13 +211,25 @@ export default function WalletApp() {
 						<label className='text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block'>
 							Adres odbiorcy
 						</label>
-						<input
-							type='text'
-							placeholder='Wklej adres (np. 0x...)'
-							value={addressInput}
-							onChange={(e) => setAddressInput(e.target.value)}
-							className='w-full border-2 border-slate-200 rounded-xl p-3 focus:border-blue-500 focus:outline-none font-mono text-sm'
-						/>
+						<div className='flex gap-2'>
+							<input
+								type='text'
+								placeholder='Wklej adres (np. 0x...)'
+								value={addressInput}
+								readOnly
+								className='flex-1 border-2 border-slate-200 rounded-xl p-3 focus:border-blue-500 focus:outline-none font-mono text-sm bg-slate-50'
+							/>
+							{/* Moduł 2: przycisk wklejania ze schowka */}
+							{scenarioOrder === 2 && (
+								<button
+									onClick={handlePasteFromClipboard}
+									title='Wklej ze schowka'
+									className='flex items-center gap-1 bg-blue-100 hover:bg-blue-200 text-blue-700 font-bold px-3 rounded-xl transition-colors border-2 border-blue-200'>
+									<Clipboard size={18} />
+									<span className='text-xs'>Wklej</span>
+								</button>
+							)}
+						</div>
 						{addressInput.length > 0 && addressInput.length < 6 && (
 							<p className='text-red-500 text-xs mt-2 font-medium'>
 								Wprowadź prawidłowy adres w ramach testu.
@@ -171,7 +253,7 @@ export default function WalletApp() {
 							</span>
 						</div>
 						<p className='text-slate-500 text-xs mt-2 font-medium text-right'>
-							Dostępne: {balance} ETH
+							Dostępne: {ethBalance} ETH
 						</p>
 					</div>
 

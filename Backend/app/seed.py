@@ -1,5 +1,6 @@
 import logging
 import uuid
+from datetime import UTC, datetime
 from decimal import Decimal
 
 from sqlalchemy import select
@@ -16,15 +17,16 @@ from app.models import (
     Event,
     Exchange,
     LiquidityPool,
+    QuizAnswer,
+    QuizQuestion,
     Scenario,
     TaskSlide,
     TheorySlide,
-    QuizAnswer,
-    QuizQuestion,
     User,
     UserBadge,
     UserLearningState,
 )
+from app.services.agent_personas import ACTIVE_AGENT_PERSONAS
 
 logger = logging.getLogger(__name__)
 
@@ -39,6 +41,7 @@ _S_DEFI        = uuid.UUID("10000000-0000-0000-0000-000000000003")
 _C_ETH  = uuid.UUID("20000000-0000-0000-0000-000000000001")
 _C_USDC = uuid.UUID("20000000-0000-0000-0000-000000000002")
 _C_DAI  = uuid.UUID("20000000-0000-0000-0000-000000000003")
+_C_SOL  = uuid.UUID("20000000-0000-0000-0000-000000000004")
 
 # Badges
 _B_WALLET_ROOKIE = uuid.UUID("30000000-0000-0000-0000-000000000001")
@@ -60,17 +63,23 @@ _TSK = [uuid.UUID(f"70000000-0000-0000-0000-{i:012d}") for i in range(1, 6)]
 _ACT1 = uuid.UUID("80000000-0000-0000-0000-000000000001")
 _ACT2 = uuid.UUID("80000000-0000-0000-0000-000000000002")
 _ACT3 = uuid.UUID("80000000-0000-0000-0000-000000000003")
+_ACT4 = uuid.UUID("80000000-0000-0000-0000-000000000004")
+_ACT5 = uuid.UUID("80000000-0000-0000-0000-000000000005")
+_ACT_MARKET_MAKER = uuid.UUID("80000000-0000-0000-0000-000000000006")
 
 # Dev: Users
 _U1 = uuid.UUID("90000000-0000-0000-0000-000000000001")
 _U2 = uuid.UUID("90000000-0000-0000-0000-000000000002")
 
-# Dev: Agent
+# Dev: Agents
 _AG1 = uuid.UUID("a0000000-0000-0000-0000-000000000001")
+_AG2 = uuid.UUID("a0000000-0000-0000-0000-000000000002")
+_AG3 = uuid.UUID("a0000000-0000-0000-0000-000000000003")
 
 # Dev: Events
-_EV1 = uuid.UUID("b0000000-0000-0000-0000-000000000001")
-_EV2 = uuid.UUID("b0000000-0000-0000-0000-000000000002")
+_EV1 = uuid.UUID("00000000-0000-4000-8000-000000000001")
+_EV2 = uuid.UUID("00000000-0000-4000-8000-000000000002")
+_EV3 = uuid.UUID("00000000-0000-4000-8000-000000000003")
 
 # Dev: Liquidity pools
 _LP1 = uuid.UUID("c0000000-0000-0000-0000-000000000001")
@@ -80,11 +89,20 @@ _LP3 = uuid.UUID("c0000000-0000-0000-0000-000000000003")
 # Dev: Exchanges
 _EX1 = uuid.UUID("d0000000-0000-0000-0000-000000000001")
 _EX2 = uuid.UUID("d0000000-0000-0000-0000-000000000002")
-_EX3 = uuid.UUID("d0000000-0000-0000-0000-000000000003")
 
 # Dev: Agent actions
 _AA1 = uuid.UUID("e0000000-0000-0000-0000-000000000001")
 _AA2 = uuid.UUID("e0000000-0000-0000-0000-000000000002")
+_AA3 = uuid.UUID("e0000000-0000-0000-0000-000000000003")
+
+_T_EVENT_1 = datetime(2026, 4, 15, 9, 0, tzinfo=UTC)
+_T_EVENT_2 = datetime(2026, 4, 15, 9, 10, tzinfo=UTC)
+_T_EVENT_3 = datetime(2026, 4, 15, 9, 20, tzinfo=UTC)
+_T_SAVE_ACTION = datetime(2026, 4, 15, 10, 0, tzinfo=UTC)
+_T_RISK_ACTION = datetime(2026, 4, 15, 10, 3, tzinfo=UTC)
+_T_TRADE_1 = datetime(2026, 4, 15, 10, 4, tzinfo=UTC)
+_T_BALANCED_ACTION = datetime(2026, 4, 15, 10, 6, tzinfo=UTC)
+_T_TRADE_2 = datetime(2026, 4, 15, 10, 8, tzinfo=UTC)
 
 
 async def seed_if_empty() -> None:
@@ -179,6 +197,7 @@ async def _seed_canonical(session: AsyncSession) -> None:
         Coin(id=_C_ETH,  name="Ethereum",       symbol="ETH",  icon_url="https://example.com/coins/eth.png"),
         Coin(id=_C_USDC, name="USD Coin",        symbol="USDC", icon_url="https://example.com/coins/usdc.png"),
         Coin(id=_C_DAI,  name="Dai Stablecoin",  symbol="DAI",  icon_url="https://example.com/coins/dai.png"),
+        Coin(id=_C_SOL,  name="Solana",          symbol="SOL",  icon_url="https://example.com/coins/sol.png"),
     ])
 
 
@@ -187,7 +206,10 @@ async def _seed_dev(session: AsyncSession) -> None:
     session.add_all([
         Actor(id=_ACT1, actor_type="user",  icon_url="https://example.com/icons/alicja.png"),
         Actor(id=_ACT2, actor_type="user",  icon_url="https://example.com/icons/bartek.png"),
-        Actor(id=_ACT3, actor_type="agent", icon_url="https://example.com/icons/satoshi.png"),
+        Actor(id=_ACT3, actor_type="agent", icon_url="https://example.com/icons/save.png"),
+        Actor(id=_ACT4, actor_type="agent", icon_url="https://example.com/icons/risk.png"),
+        Actor(id=_ACT5, actor_type="agent", icon_url="https://example.com/icons/balanced.png"),
+        Actor(id=_ACT_MARKET_MAKER, actor_type="market-maker", icon_url="https://example.com/icons/market-maker.png"),
     ])
 
     # ── Users ────────────────────────────────────────────────────────────────
@@ -196,22 +218,42 @@ async def _seed_dev(session: AsyncSession) -> None:
         User(id=_U2, email="bartek@example.com", full_name="Bartek", wallet_address="0x2222222222222222222222222222222222222222", xp=40.0,  level=1, is_active=True, is_verified=True, actor_id=_ACT2),
     ])
 
-    # ── Agent ────────────────────────────────────────────────────────────────
-    session.add(Agent(
-        id=_AG1,
-        agent_key="satoshi-scout",
-        name="Satoshi",
-        description="Pomocniczy agent tlumaczacy ruchy na rynku i ryzyka dla poczatkujacych.",
-        strategy_type="balanced",
-        system_prompt="Analizuj wydarzenia rynkowe, oceniaj ryzyko i proponuj proste decyzje edukacyjne.",
-        actor_id=_ACT3,
-    ))
+    # ── Agents ───────────────────────────────────────────────────────────────
+    session.add_all([
+        Agent(
+            id=_AG1,
+            agent_key="save",
+            name="Save Agent",
+            description="Capital-preservation profile with large stablecoin reserves.",
+            strategy_type="conservative",
+            system_prompt=ACTIVE_AGENT_PERSONAS["save"],
+            actor_id=_ACT3,
+        ),
+        Agent(
+            id=_AG2,
+            agent_key="risk",
+            name="Risk Agent",
+            description="Upside-seeking profile willing to rotate out of stables.",
+            strategy_type="aggressive",
+            system_prompt=ACTIVE_AGENT_PERSONAS["risk"],
+            actor_id=_ACT4,
+        ),
+        Agent(
+            id=_AG3,
+            agent_key="balanced",
+            name="Balanced Agent",
+            description="Moderate profile with both stable reserves and volatile exposure.",
+            strategy_type="balanced",
+            system_prompt=ACTIVE_AGENT_PERSONAS["balanced"],
+            actor_id=_ACT5,
+        ),
+    ])
 
     # ── Liquidity pools ──────────────────────────────────────────────────────
     session.add_all([
-        LiquidityPool(id=_LP1, coin_a_id=_C_ETH,  coin_b_id=_C_USDC, reserve_a=Decimal("120"),    reserve_b=Decimal("384000"), fee_pct=Decimal("0.003")),
-        LiquidityPool(id=_LP2, coin_a_id=_C_ETH,  coin_b_id=_C_DAI,  reserve_a=Decimal("100"),    reserve_b=Decimal("318000"), fee_pct=Decimal("0.003")),
-        LiquidityPool(id=_LP3, coin_a_id=_C_USDC, coin_b_id=_C_DAI,  reserve_a=Decimal("250000"), reserve_b=Decimal("249500"), fee_pct=Decimal("0.001")),
+        LiquidityPool(id=_LP1, coin_a_id=_C_ETH, coin_b_id=_C_USDC, reserve_a=Decimal("800"),   reserve_b=Decimal("2400000"), fee_pct=Decimal("0.003")),
+        LiquidityPool(id=_LP2, coin_a_id=_C_SOL, coin_b_id=_C_USDC, reserve_a=Decimal("18000"), reserve_b=Decimal("2700000"), fee_pct=Decimal("0.003")),
+        LiquidityPool(id=_LP3, coin_a_id=_C_ETH, coin_b_id=_C_SOL,  reserve_a=Decimal("250"),   reserve_b=Decimal("5000"),    fee_pct=Decimal("0.003")),
     ])
 
     # ── Actor coin balances ──────────────────────────────────────────────────
@@ -221,28 +263,35 @@ async def _seed_dev(session: AsyncSession) -> None:
         ActorCoinBalance(actor_id=_ACT1, coin_id=_C_DAI,  amount=Decimal("50")),
         ActorCoinBalance(actor_id=_ACT2, coin_id=_C_ETH,  amount=Decimal("0.08")),
         ActorCoinBalance(actor_id=_ACT2, coin_id=_C_USDC, amount=Decimal("42.5")),
-        ActorCoinBalance(actor_id=_ACT3, coin_id=_C_ETH,  amount=Decimal("12")),
-        ActorCoinBalance(actor_id=_ACT3, coin_id=_C_USDC, amount=Decimal("5000")),
-        ActorCoinBalance(actor_id=_ACT3, coin_id=_C_DAI,  amount=Decimal("3200")),
+        ActorCoinBalance(actor_id=_ACT3, coin_id=_C_USDC, amount=Decimal("1600")),
+        ActorCoinBalance(actor_id=_ACT3, coin_id=_C_ETH,  amount=Decimal("0.7")),
+        ActorCoinBalance(actor_id=_ACT3, coin_id=_C_SOL,  amount=Decimal("8")),
+        ActorCoinBalance(actor_id=_ACT4, coin_id=_C_USDC, amount=Decimal("1100")),
+        ActorCoinBalance(actor_id=_ACT4, coin_id=_C_ETH,  amount=Decimal("1.2")),
+        ActorCoinBalance(actor_id=_ACT4, coin_id=_C_SOL,  amount=Decimal("18")),
+        ActorCoinBalance(actor_id=_ACT5, coin_id=_C_USDC, amount=Decimal("1300")),
+        ActorCoinBalance(actor_id=_ACT5, coin_id=_C_ETH,  amount=Decimal("0.95")),
+        ActorCoinBalance(actor_id=_ACT5, coin_id=_C_SOL,  amount=Decimal("12")),
     ])
 
     # ── Exchanges ────────────────────────────────────────────────────────────
     session.add_all([
-        Exchange(id=_EX1, actor_id=_ACT1, from_coin_id=_C_ETH,  to_coin_id=_C_USDC, from_amount=Decimal("0.01"), to_amount=Decimal("31.92"), fee_amount=Decimal("0.03")),
-        Exchange(id=_EX2, actor_id=_ACT2, from_coin_id=_C_USDC, to_coin_id=_C_DAI,  from_amount=Decimal("10"),   to_amount=Decimal("9.99"),  fee_amount=Decimal("0.01")),
-        Exchange(id=_EX3, actor_id=_ACT3, from_coin_id=_C_DAI,  to_coin_id=_C_ETH,  from_amount=Decimal("63.6"), to_amount=Decimal("0.02"),  fee_amount=Decimal("0.19")),
+        Exchange(id=_EX1, actor_id=_ACT_MARKET_MAKER, from_coin_id=_C_USDC, to_coin_id=_C_ETH,  from_amount=Decimal("500"), to_amount=Decimal("0.18"), slippage=Decimal("0"), fee_amount=Decimal("1.5"), created_at=_T_TRADE_1, updated_at=_T_TRADE_1),
+        Exchange(id=_EX2, actor_id=_ACT_MARKET_MAKER, from_coin_id=_C_SOL,  to_coin_id=_C_USDC, from_amount=Decimal("5"),   to_amount=Decimal("735"),  slippage=Decimal("0"), fee_amount=Decimal("2.2"), created_at=_T_TRADE_2, updated_at=_T_TRADE_2),
     ])
 
     # ── Events ───────────────────────────────────────────────────────────────
     session.add_all([
-        Event(id=_EV1, title="Warsztaty o bezpieczenstwie portfeli", content="Na mapie pojawil sie modul przypominajacy o ochronie frazy seed i sprawdzaniu adresow.", event_type="news", severity=3.0, status="active"),
-        Event(id=_EV2, title="Wzrost aktywnosci w DeFi",             content="Uczestnicy porownuja pule plynnosci i sprawdzaja, jak oplata wplywa na wynik swapu.",   event_type="pump", severity=6.0, status="active"),
+        Event(id=_EV1, title="ETH validators approve fee-market tune-up", content="Ethereum validators coordinate around a small fee-market tune-up, improving execution predictability without changing staking rewards.", event_type="news", severity=5.0, status="active", is_follow_up=False, follow_up_streak=0, created_at=_T_EVENT_1, updated_at=_T_EVENT_1),
+        Event(id=_EV2, title="Stable pools absorb a wave of defensive flow", content="Stablecoin pools receive a wave of defensive deposits after traders trim volatile exposure before a macro data release.", event_type="news", severity=5.0, status="active", is_follow_up=False, follow_up_streak=0, created_at=_T_EVENT_2, updated_at=_T_EVENT_2),
+        Event(id=_EV3, title="SOL app revenue jumps after wallet campaign", content="Solana application revenue rises after a wallet campaign brings new users into on-chain consumer apps and raises short-term risk appetite.", event_type="news", severity=5.0, status="active", is_follow_up=False, follow_up_streak=0, created_at=_T_EVENT_3, updated_at=_T_EVENT_3),
     ])
 
     # ── Agent actions ────────────────────────────────────────────────────────
     session.add_all([
-        AgentAction(id=_AA1, agent_id=_AG1, event_id=_EV1, exchange_id=None,  decision_type="hold", reason="Agent przypomina, aby poczekac z dzialaniem do momentu sprawdzenia adresu i zasad bezpieczenstwa.", status="proposed"),
-        AgentAction(id=_AA2, agent_id=_AG1, event_id=None,  exchange_id=_EX3, decision_type="buy",  reason="Po analizie rezerw agent wykonuje edukacyjny swap DAI do ETH na potrzeby demonstracji.",              status="executed"),
+        AgentAction(id=_AA1, agent_id=_AG1, event_id=_EV1, exchange_id=None, decision_type="hold", reason="Signal was mixed and defensive reserves were already high.", status="executed", created_at=_T_SAVE_ACTION, updated_at=_T_SAVE_ACTION),
+        AgentAction(id=_AA2, agent_id=_AG2, event_id=_EV3, exchange_id=_EX1, decision_type="swap", reason="Rotated into upside after a constructive adoption signal.", status="executed", created_at=_T_RISK_ACTION, updated_at=_T_RISK_ACTION),
+        AgentAction(id=_AA3, agent_id=_AG3, event_id=_EV2, exchange_id=None, decision_type="hold", reason="Held while waiting for a catalyst with clearer execution edge.", status="executed", created_at=_T_BALANCED_ACTION, updated_at=_T_BALANCED_ACTION),
     ])
 
     # ── User learning states ─────────────────────────────────────────────────

@@ -22,6 +22,13 @@ class EventRepository(BaseRepository[Event]):
         )
         return list(result.scalars().all())
 
+    async def get_all(self, page: int = 1, page_size: int = 20) -> list[Event]:
+        offset = (page - 1) * page_size
+        result = await self.db.execute(
+            select(Event).order_by(Event.created_at.desc()).limit(page_size).offset(offset)
+        )
+        return list(result.scalars().all())
+
 
 class AgentRepository(BaseRepository[Agent]):
     def __init__(self, db) -> None:
@@ -47,6 +54,21 @@ class AgentActionRepository(BaseRepository[AgentAction]):
             select(AgentAction)
             .where(AgentAction.agent_id == agent_id)
             .order_by(AgentAction.created_at.desc())
+            .limit(limit)
+        )
+        return list(result.scalars().all())
+
+    async def get_recent_executed_for_agent(
+        self, agent_id: uuid.UUID, limit: int = 5
+    ) -> list[AgentAction]:
+        result = await self.db.execute(
+            select(AgentAction)
+            .where(
+                AgentAction.agent_id == agent_id,
+                AgentAction.status == "executed",
+                AgentAction.decision_type.in_(("hold", "swap")),
+            )
+            .order_by(AgentAction.created_at.desc(), AgentAction.id.desc())
             .limit(limit)
         )
         return list(result.scalars().all())

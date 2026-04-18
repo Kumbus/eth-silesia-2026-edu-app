@@ -1,5 +1,4 @@
 import random
-from decimal import Decimal
 from typing import Any
 
 from pydantic import ValidationError
@@ -9,7 +8,11 @@ from app.api.websockets.manager import manager
 from app.core.exceptions import BadRequestError, NotFoundError, ServiceUnavailableError
 from app.models.agent import Agent, AgentAction
 from app.models.event import Event
-from app.repositories.agent_repository import AgentActionRepository, AgentRepository, EventRepository
+from app.repositories.agent_repository import (
+    AgentActionRepository,
+    AgentRepository,
+    EventRepository,
+)
 from app.repositories.badge_repository import BadgeRepository
 from app.repositories.market_repository import (
     ActorRepository,
@@ -28,6 +31,20 @@ from app.schemas.agent_loop import (
     SwapDecision,
 )
 from app.schemas.market import SwapRequest
+from app.services.agent_decision_validation import validate_agent_decision_for_context
+from app.services.agent_personas import resolve_agent_persona
+from app.services.agent_prompt_context import (
+    build_agent_prompt_context,
+    build_available_pairs_from_pools,
+)
+from app.services.event_continuity import (
+    EventContinuityPlan,
+    EventContinuityRecord,
+    event_to_continuity_record,
+    plan_event_continuity,
+    resolve_anchor_event,
+    serialize_recent_events_for_prompt,
+)
 from app.services.llm_service import LLMService
 from app.services.market_service import MarketService
 
@@ -45,6 +62,7 @@ class AgentLoopService:
         exchange_repo: ExchangeRepository,
         market_service: MarketService,
         llm_service: LLMService,
+        event_continuity_rng: random.Random | None = None,
     ) -> None:
         self._event_repo = event_repo
         self._agent_repo = agent_repo
@@ -55,10 +73,23 @@ class AgentLoopService:
         self._exchange_repo = exchange_repo
         self._market_service = market_service
         self._llm_service = llm_service
+        self._event_continuity_rng = event_continuity_rng or random.Random()
 
     async def run_round(self) -> AgentLoopRoundOut:
-        generated_event = await self._llm_service.generate_event()
-        event = await self._create_event(generated_event)
+        recent_events = await self._load_recent_events_for_generation()
+        continuity_plan = plan_event_continuity(
+            recent_events=recent_events,
+            rng=self._event_continuity_rng,
+        )
+        generated_event = await self._llm_service.generate_event(
+            continuity=continuity_plan.to_prompt_payload(),
+            recent_events=serialize_recent_events_for_prompt(recent_events),
+            anchor_event=resolve_anchor_event(
+                recent_events=recent_events,
+                anchor_ref=continuity_plan.anchor_ref,
+            ),
+        )
+        event = await self._create_event(generated_event, continuity_plan)
 
         await manager.broadcast_market_event(
             event_id=event.id,
@@ -82,23 +113,34 @@ class AgentLoopService:
             agent_actions=actions,
         )
 
-    async def _create_event(self, generated_event: GeneratedEvent) -> Event:
+    async def _create_event(
+        self,
+        generated_event: GeneratedEvent,
+        continuity_plan: EventContinuityPlan,
+    ) -> Event:
         event = Event(
             title=generated_event.title,
             content=generated_event.content,
             event_type="news",
             severity=5.0,
             status="active",
+            is_follow_up=continuity_plan.follow_up_selected,
+            anchor_event_id=continuity_plan.anchor_ref,
+            follow_up_streak=continuity_plan.follow_up_streak_after,
         )
         return await self._event_repo.create(event)
 
     async def _run_agent_turn(self, *, agent: Agent, event: Event) -> AgentLoopActionOut:
         try:
+            prompt_payload = await self._build_agent_context(agent=agent, event=event)
             decision = await self._llm_service.ask_agent_decision(
-                agent_system_prompt=agent.system_prompt,
-                context=await self._build_agent_context(agent=agent, event=event),
+                agent_persona=resolve_agent_persona(
+                    agent_key=agent.agent_key,
+                    fallback_persona=agent.system_prompt,
+                ),
+                prompt_payload=prompt_payload,
             )
-        except (ServiceUnavailableError, ValidationError) as exc:
+        except (ServiceUnavailableError, ValidationError, ValueError) as exc:
             action = await self._agent_action_repo.create(
                 AgentAction(
                     agent_id=agent.id,
@@ -137,7 +179,12 @@ class AgentLoopService:
                 reason=action.reason,
             )
 
-        return await self._execute_swap_decision(agent=agent, event=event, decision=decision)
+        return await self._execute_swap_decision(
+            agent=agent,
+            event=event,
+            decision=decision,
+            prompt_payload=prompt_payload,
+        )
 
     async def _execute_swap_decision(
         self,
@@ -145,9 +192,24 @@ class AgentLoopService:
         agent: Agent,
         event: Event,
         decision: AgentDecision,
+        prompt_payload: dict[str, Any],
     ) -> AgentLoopActionOut:
         if not isinstance(decision, SwapDecision):
             raise BadRequestError("Unsupported agent decision type")
+
+        validation = validate_agent_decision_for_context(
+            decision,
+            balances=prompt_payload["portfolio"]["balances"],
+            available_pairs=prompt_payload["trade_routes"]["available_pairs"],
+            known_symbols=prompt_payload["portfolio"]["known_symbols"],
+        )
+        if not validation.is_valid:
+            return await self._record_rejected_action(
+                agent=agent,
+                event=event,
+                decision=decision,
+                error=validation.error_detail or "Invalid swap decision.",
+            )
 
         from_coin = await self._coin_repo.get_by_symbol(decision.from_symbol)
         to_coin = await self._coin_repo.get_by_symbol(decision.to_symbol)
@@ -165,7 +227,7 @@ class AgentLoopService:
                 SwapRequest(
                     from_coin_id=from_coin.id,
                     to_coin_id=to_coin.id,
-                    from_amount=Decimal(decision.amount),
+                    from_amount=validation.amount or decision.amount,
                 ),
             )
         except (BadRequestError, NotFoundError) as exc:
@@ -225,74 +287,29 @@ class AgentLoopService:
 
     async def _build_agent_context(self, *, agent: Agent, event: Event) -> dict[str, Any]:
         balances = await self._actor_repo.get_all_balances(agent.actor_id)
-        recent_trades = await self._exchange_repo.get_recent_for_actor(agent.actor_id, limit=5)
+        recent_actions = await self._agent_action_repo.get_recent_executed_for_agent(
+            agent.id,
+            limit=5,
+        )
         pools = await self._pool_repo.get_all_with_coins()
-        recent_events = await self._event_repo.get_recent(limit=5)
+        available_pairs = build_available_pairs_from_pools(pools)
+        recent_trades = await self._exchange_repo.get_all(limit=5)
 
-        # Build price map: symbol → price in terms of its pair (reserve_b / reserve_a)
-        # Each pool contributes two prices: coin_a priced in coin_b and vice versa
-        price_map: dict[str, dict[str, str]] = {}
-        for pool in pools:
-            sym_a = pool.coin_a.symbol
-            sym_b = pool.coin_b.symbol
-            if pool.reserve_a > 0:
-                price_a_in_b = (pool.reserve_b / pool.reserve_a).quantize(Decimal("0.000001"))
-                price_map.setdefault(sym_a, {})[sym_b] = str(price_a_in_b)
-            if pool.reserve_b > 0:
-                price_b_in_a = (pool.reserve_a / pool.reserve_b).quantize(Decimal("0.000001"))
-                price_map.setdefault(sym_b, {})[sym_a] = str(price_b_in_a)
+        return build_agent_prompt_context(
+            event=event,
+            balances=balances,
+            recent_actions=recent_actions,
+            available_pairs=available_pairs,
+            recent_trades=recent_trades,
+            pools=pools,
+        )
 
-        return {
-            "event": {
-                "id": str(event.id),
-                "title": event.title,
-                "content": event.content,
-            },
-            "recent_events": [
-                {
-                    "title": e.title,
-                    "content": e.content,
-                    "created_at": e.created_at.isoformat(),
-                }
-                for e in recent_events
-                if e.id != event.id
-            ][:5],
-            "agent": {
-                "id": str(agent.id),
-                "agent_key": agent.agent_key,
-                "name": agent.name,
-                "strategy_type": agent.strategy_type,
-            },
-            "balances": [
-                {
-                    "symbol": balance.coin.symbol,
-                    "name": balance.coin.name,
-                    "amount": str(balance.amount),
-                }
-                for balance in balances
-                if balance.amount > 0
-            ],
-            "prices": price_map,
-            "liquidity_pools": [
-                {
-                    "pair": f"{pool.coin_a.symbol}/{pool.coin_b.symbol}",
-                    "reserve_a": str(pool.reserve_a.quantize(Decimal("0.000001"))),
-                    "reserve_b": str(pool.reserve_b.quantize(Decimal("0.000001"))),
-                    "fee_pct": str(pool.fee_pct),
-                }
-                for pool in pools
-            ],
-            "recent_trades": [
-                {
-                    "from_symbol": trade.from_coin.symbol,
-                    "to_symbol": trade.to_coin.symbol,
-                    "from_amount": str(trade.from_amount),
-                    "to_amount": str(trade.to_amount),
-                    "created_at": trade.created_at.isoformat(),
-                }
-                for trade in recent_trades
-            ],
-        }
+    async def _load_recent_events_for_generation(self) -> list[EventContinuityRecord]:
+        recent_events = await self._event_repo.get_recent(limit=3)
+        return [
+            event_to_continuity_record(event)
+            for event in reversed(recent_events)
+        ]
 
     def _shuffle_agents(self, agents: list[Agent], seed: int) -> list[Agent]:
         ordered_agents = list(agents)

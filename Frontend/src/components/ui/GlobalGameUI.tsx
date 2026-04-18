@@ -1,15 +1,126 @@
 'use client';
 
-import { Coins, Star, User } from 'lucide-react';
+import { Coins, LogOut, Map, Settings, Smartphone, Star, User } from 'lucide-react';
 import { useSmartphoneStore } from '@/store/useSmartphoneStore';
 import CharacterDialog from '@/components/character/CharacterDialog';
 import SmartphoneModal from '../smartphone/SmartphoneModal';
+import LeaderboardModal from './LeaderboardModal';
 import Link from 'next/link';
 import { useUserStore } from '@/store/useUserStore';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState, useCallback } from 'react';
+import { Trophy } from 'lucide-react';
+import { fetchApi } from '@/lib/api';
+import { Award, ChevronDown } from 'lucide-react';
+
+interface UserBadge {
+	id: string;
+	badge_key: string;
+	name: string;
+	content: string;
+	xp: number;
+	icon_url: string | null;
+	earned_at: string;
+}
 
 export default function GlobalGameUI() {
-	const { togglePhone } = useSmartphoneStore();
-	const { xp, balance, level, username, isLoggedIn } = useUserStore();
+	const router = useRouter();
+	const { togglePhone, setDexUnlocked } = useSmartphoneStore();
+	const { xp, balance, level, username, avatarUrl, isLoggedIn, logout, setUserData } = useUserStore();
+
+	const [mounted, setMounted] = useState(false);
+
+	const fetchUserDataAndBalance = useCallback(async () => {
+		if (!isLoggedIn) return;
+		try {
+			// 1. Synchronizuj profil usera (xp, level itp.)
+			const userRes = (await fetchApi('/api/users/me')) as Response;
+			if (userRes.ok) {
+				const userData = await userRes.json();
+				const updatePayload: any = {};
+				if (userData.xp !== undefined) updatePayload.xp = userData.xp;
+				if (userData.level !== undefined) updatePayload.level = userData.level;
+				if (userData.username) updatePayload.username = userData.username;
+				if (userData.full_name) updatePayload.username = userData.full_name; // Use full name if available
+				if (userData.avatar_url !== undefined) updatePayload.avatarUrl = userData.avatar_url;
+				
+				if (Object.keys(updatePayload).length > 0) {
+					setUserData(updatePayload);
+				}
+			}
+
+			// 2. Synchronizuj USDC balance
+			const balRes = (await fetchApi('/api/users/me/balance')) as Response;
+			if (balRes.ok) {
+				const balData = await balRes.json();
+				if (Array.isArray(balData)) {
+					const usdcBal = balData.find((b: any) => b.symbol === 'USDC');
+					const amount = usdcBal ? parseFloat(usdcBal.amount) : 0;
+					if (!isNaN(amount)) {
+						setUserData({ balance: amount });
+					}
+				}
+			}
+
+			// 3. Sprawdź czy scenariusz 3 (order=3) jest ukończony → odblokuj giełdę
+			const scenariosRes = (await fetchApi('/api/scenarios')) as Response;
+			if (scenariosRes.ok) {
+				const scenarios = await scenariosRes.json();
+				if (Array.isArray(scenarios)) {
+					const scenario3 = scenarios.find((s: any) => s.order === 3);
+					if (scenario3?.progress?.task_passed) {
+						setDexUnlocked(true);
+					}
+				}
+			}
+
+			// 4. Synchronizuj Badge
+			const badgesRes = (await fetchApi('/api/users/me/badges')) as Response;
+			if (badgesRes.ok) {
+				const badgeData = await badgesRes.json();
+				if (Array.isArray(badgeData)) {
+					setBadges(badgeData);
+				}
+			}
+		} catch (e) {
+			console.error('Błąd synchronizacji globalnego UI:', e);
+		}
+	}, [isLoggedIn, setUserData, setDexUnlocked]);
+
+	useEffect(() => {
+		setMounted(true);
+		fetchUserDataAndBalance();
+		
+		// Uruchom polling co 10 sekund
+		const interval = setInterval(fetchUserDataAndBalance, 10000);
+		return () => clearInterval(interval);
+	}, [fetchUserDataAndBalance]);
+
+
+	const [isLoggingOut, setIsLoggingOut] = useState(false);
+	const [isLeaderboardOpen, setIsLeaderboardOpen] = useState(false);
+	const [isBadgesOpen, setIsBadgesOpen] = useState(false);
+	const [badges, setBadges] = useState<UserBadge[]>([]);
+
+	if (!mounted) return null;
+
+	const handleLogout = () => {
+		if (isLoggingOut) return;
+		setIsLoggingOut(true);
+
+		// Reset Google auto-select state and cancel any pending prompts (FedCM)
+		try {
+			if (typeof window !== 'undefined' && (window as any).google) {
+				(window as any).google.accounts.id.disableAutoSelect();
+				(window as any).google.accounts.id.cancel();
+			}
+		} catch (e) {
+			console.error('Błąd resetowania sesji Google:', e);
+		}
+
+		logout();
+		router.replace('/login');
+	};
 
 	return (
 		<>
@@ -25,26 +136,96 @@ export default function GlobalGameUI() {
 				title='Otwórz mapę'>
 				<img src="/images/icons/map.svg" alt="Mapa" className="w-12 h-12" />
 			</Link>
+			<button
+				onClick={() => setIsLeaderboardOpen(true)}
+				className='fixed top-[144px] right-4 z-[80] w-14 h-14 bg-slate-800 text-white rounded-full flex items-center justify-center shadow-xl hover:scale-110 hover:bg-slate-700 active:scale-95 transition-all border-4 border-slate-600'
+				title='Otwórz ranking'>
+				<Trophy size={24} />
+			</button>
 
 			<SmartphoneModal />
+			<LeaderboardModal isOpen={isLeaderboardOpen} onClose={() => setIsLeaderboardOpen(false)} />
 			<CharacterDialog />
 			{isLoggedIn && (
-				<div className='fixed top-4 left-4 z-[80] flex items-center gap-3 bg-white/90 backdrop-blur-md p-2 pr-4 rounded-2xl shadow-lg border-2 border-slate-100'>
-					<div className='w-10 h-10 bg-gradient-to-br from-blue-400 to-blue-600 rounded-xl flex items-center justify-center text-white font-bold shadow-inner'>
-						<User size={20} />
-					</div>
-					<div className='flex flex-col'>
-						<span className='text-xs font-bold text-slate-400 uppercase tracking-wider'>
-							{username} (Lvl {level})
-						</span>
-						<div className='flex items-center gap-3'>
-							<span className='flex items-center gap-1 text-sm font-bold text-amber-500'>
-								<Star size={14} className='fill-amber-500' /> {xp} XP
-							</span>
-							<span className='flex items-center gap-1 text-sm font-bold text-slate-700'>
-								<Coins size={14} className='text-emerald-500' /> {balance} ETH
-							</span>
+				<div className='fixed top-4 left-4 z-[80] flex items-start gap-4'>
+					{/* Profile and Badges Container */}
+					<div className='flex flex-col items-start gap-2'>
+						<div 
+							onClick={() => setIsBadgesOpen(!isBadgesOpen)}
+							className='group cursor-pointer flex items-center gap-3 bg-white/90 backdrop-blur-md p-2 pr-4 rounded-2xl shadow-lg border-2 border-slate-100 hover:border-blue-400 transition-all active:scale-95'>
+							<div className='relative w-10 h-10 bg-gradient-to-br from-blue-400 to-blue-600 rounded-xl flex items-center justify-center text-white font-bold shadow-inner overflow-hidden uppercase'>
+								{avatarUrl ? (
+									<img src={avatarUrl} alt='Avatar' className='w-full h-full object-cover' />
+								) : (
+									<User size={20} />
+								)}
+							</div>
+							<div className='flex flex-col'>
+								<div className='flex items-center gap-1.5'>
+									<span className='text-xs font-bold text-slate-400 uppercase tracking-wider'>
+										{username} (Lvl {level})
+									</span>
+									<ChevronDown size={14} className={`text-slate-400 transition-transform ${isBadgesOpen ? 'rotate-180' : ''}`} />
+								</div>
+								<div className='flex items-center gap-3'>
+									<span className='flex items-center gap-1 text-sm font-bold text-amber-500'>
+										<Star size={14} className='fill-amber-500' /> {xp} XP
+									</span>
+									<span className='flex items-center gap-1 text-sm font-bold text-slate-700'>
+										<Coins size={14} className='text-emerald-500' /> {balance.toLocaleString()} USDC
+									</span>
+								</div>
+							</div>
 						</div>
+
+						{/* Badges Cabinet */}
+						{isBadgesOpen && (
+							<div className='w-full max-w-[280px] bg-white/90 backdrop-blur-md rounded-2xl shadow-xl border-2 border-slate-100 p-3 animate-in slide-in-from-top-4 duration-300'>
+								<div className='flex items-center gap-2 mb-3 px-1 border-b border-slate-100 pb-2'>
+									<Award size={16} className='text-amber-500' />
+									<span className='text-[10px] font-black uppercase tracking-widest text-slate-400'>Kolekcja Odznak</span>
+								</div>
+								
+								<div className='flex flex-wrap gap-2'>
+									{badges.length > 0 ? (
+										badges.map((badge) => (
+											<div 
+												key={badge.id}
+												className='group/badge relative w-10 h-10 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-center hover:bg-amber-50 hover:border-amber-200 transition-colors cursor-help'
+											>
+												{badge.icon_url ? (
+													<img src={badge.icon_url} alt={badge.name} className='w-7 h-7 object-contain' />
+												) : (
+													<Award size={20} className='text-slate-300 group-hover/badge:text-amber-500 transition-colors' />
+												)}
+
+												{/* Tooltip */}
+												<div className='absolute left-0 top-full mt-2 w-48 bg-slate-900 text-white p-2 rounded-lg text-[10px] z-50 opacity-0 group-hover/badge:opacity-100 pointer-events-none transition-opacity shadow-xl'>
+													<p className='font-black uppercase text-amber-400 mb-1'>{badge.name}</p>
+													<p className='font-medium text-slate-300 leading-relaxed'>{badge.content}</p>
+													<div className='mt-1 pt-1 border-t border-white/10 flex justify-between text-slate-500'>
+														<span>Bonus XP</span>
+														<span className='text-emerald-400'>+{badge.xp}</span>
+													</div>
+												</div>
+											</div>
+										))
+									) : (
+										<div className='w-full py-4 text-center opacity-30'>
+											<Award size={24} className='mx-auto mb-1' />
+											<p className='text-[10px] font-bold'>Brak odznak</p>
+										</div>
+									)}
+								</div>
+							</div>
+						)}
+					</div>
+					
+					<div
+						onClick={handleLogout}
+						title="Wyloguj się"
+						className='cursor-pointer w-10 h-10 bg-gradient-to-br from-blue-400 to-blue-600 rounded-xl flex items-center justify-center text-white font-bold shadow-inner hover:scale-110 hover:shadow-lg active:scale-95 transition-all'>
+						<LogOut size={20} />
 					</div>
 				</div>
 			)}

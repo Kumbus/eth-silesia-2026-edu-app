@@ -35,6 +35,7 @@ class Settings(BaseSettings):
 
     # CORS
     ALLOWED_ORIGINS: list[str] = ["http://localhost:3000"]
+    FRONTEND_URL: str = "http://localhost:3000"
 
     @field_validator("ALLOWED_ORIGINS", mode="before")
     @classmethod
