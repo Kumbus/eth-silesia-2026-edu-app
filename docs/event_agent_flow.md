@@ -74,7 +74,7 @@ or:
 - the user template from the same file
 - serialized `continuity`, `topic_target`, `recent_events`, and `anchor_event` sections
 
-Runtime currently passes `topic_target` as `null`.
+Runtime passes a weighted `topic_target` for standalone events and `null` for follow-up events.
 
 The LLM request uses OpenAI-compatible chat completions with JSON schema output:
 
@@ -89,6 +89,7 @@ The persisted `events` row stores:
 - `event_type`
 - `severity`
 - `status`
+- `topic`
 - `is_follow_up`
 - `anchor_event_id`
 - `follow_up_streak`

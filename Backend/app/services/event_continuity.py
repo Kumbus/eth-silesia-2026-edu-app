@@ -21,6 +21,7 @@ class EventContinuityRecord:
     is_follow_up: bool
     anchor_ref: uuid.UUID | None
     follow_up_streak: int
+    topic: str | None = None
 
 
 @dataclass(frozen=True)
@@ -83,6 +84,7 @@ def event_to_continuity_record(event: Event) -> EventContinuityRecord:
         is_follow_up=event.is_follow_up,
         anchor_ref=event.anchor_event_id,
         follow_up_streak=event.follow_up_streak,
+        topic=event.topic,
     )
 
 

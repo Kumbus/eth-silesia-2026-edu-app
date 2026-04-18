@@ -18,6 +18,7 @@ from app.models.scenario import (  # noqa: F401
 from app.models.badge import Badge, UserBadge  # noqa: F401
 from app.models.event import Event  # noqa: F401
 from app.models.agent import Agent, AgentAction  # noqa: F401
+from app.models.season import Season, SeasonUserSnapshot  # noqa: F401
 
 __all__ = [
     "Base",
