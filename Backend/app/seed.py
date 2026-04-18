@@ -44,22 +44,55 @@ _C_USDC = uuid.UUID("20000000-0000-0000-0000-000000000002")
 _C_DAI  = uuid.UUID("20000000-0000-0000-0000-000000000003")
 _C_SOL  = uuid.UUID("20000000-0000-0000-0000-000000000004")
 
-# Badges
-_B_WALLET_ROOKIE    = uuid.UUID("30000000-0000-0000-0000-000000000001")
-_B_DEX_EXPLORER     = uuid.UUID("30000000-0000-0000-0000-000000000002")
-_B_SEASON_CHAMPION  = uuid.UUID("30000000-0000-0000-0000-000000000003")
+# Badges - Scenarios
+_B_GENESIS_BLOCK      = uuid.UUID("30000000-0000-0000-0000-000000000001")
+_B_MEMPOOL_LORD       = uuid.UUID("30000000-0000-0000-0000-000000000002")
+_B_PURE_BLOOD_DEGEN   = uuid.UUID("30000000-0000-0000-0000-000000000003")
+
+# Badges - XP Milestones
+_B_XP_100             = uuid.UUID("30000000-0000-0000-0000-000000000010")
+_B_XP_500             = uuid.UUID("30000000-0000-0000-0000-000000000011")
+_B_XP_1000            = uuid.UUID("30000000-0000-0000-0000-000000000012")
+_B_XP_2500            = uuid.UUID("30000000-0000-0000-0000-000000000013")
+_B_XP_5000            = uuid.UUID("30000000-0000-0000-0000-000000000014")
+_B_XP_10000           = uuid.UUID("30000000-0000-0000-0000-000000000015")
+
+# Badges - USD Balance Milestones
+_B_USD_0              = uuid.UUID("30000000-0000-0000-0000-000000000020")
+_B_USD_500            = uuid.UUID("30000000-0000-0000-0000-000000000021")
+_B_USD_1000           = uuid.UUID("30000000-0000-0000-0000-000000000022")
+_B_USD_2500           = uuid.UUID("30000000-0000-0000-0000-000000000023")
+_B_USD_5000           = uuid.UUID("30000000-0000-0000-0000-000000000024")
+_B_USD_10000          = uuid.UUID("30000000-0000-0000-0000-000000000025")
+_B_USD_50000          = uuid.UUID("30000000-0000-0000-0000-000000000026")
+_B_USD_100000         = uuid.UUID("30000000-0000-0000-0000-000000000027")
+_B_USD_250000         = uuid.UUID("30000000-0000-0000-0000-000000000028")
+_B_USD_500000         = uuid.UUID("30000000-0000-0000-0000-000000000029")
+_B_USD_1M             = uuid.UUID("30000000-0000-0000-0000-000000000030")
+
+# Badges - Transaction Milestones
+_B_TX_1               = uuid.UUID("30000000-0000-0000-0000-000000000040")
+_B_TX_5               = uuid.UUID("30000000-0000-0000-0000-000000000041")
+_B_TX_10              = uuid.UUID("30000000-0000-0000-0000-000000000042")
+_B_TX_50              = uuid.UUID("30000000-0000-0000-0000-000000000043")
+_B_TX_100             = uuid.UUID("30000000-0000-0000-0000-000000000044")
+_B_TX_500             = uuid.UUID("30000000-0000-0000-0000-000000000045")
+
+# Badges - Special Tasks
+_B_ALL_COINS          = uuid.UUID("30000000-0000-0000-0000-000000000050")
+_B_QUIZ_ZERO          = uuid.UUID("30000000-0000-0000-0000-000000000051")
 
 # Theory slides
-_TS = [uuid.UUID(f"40000000-0000-0000-0000-{i:012d}") for i in range(1, 10)]
+_TS = [uuid.UUID(f"40000000-0000-0000-0000-{i:012d}") for i in range(1, 13)]
 
 # Quiz questions
-_QQ = [uuid.UUID(f"50000000-0000-0000-0000-{i:012d}") for i in range(1, 7)]
+_QQ = [uuid.UUID(f"50000000-0000-0000-0000-{i:012d}") for i in range(1, 13)]
 
 # Quiz answers
-_QA = [uuid.UUID(f"60000000-0000-0000-0000-{i:012d}") for i in range(1, 19)]
+_QA = [uuid.UUID(f"60000000-0000-0000-0000-{i:012d}") for i in range(1, 49)]
 
 # Task slides
-_TSK = [uuid.UUID(f"70000000-0000-0000-0000-{i:012d}") for i in range(1, 6)]
+_TSK = [uuid.UUID(f"70000000-0000-0000-0000-{i:012d}") for i in range(1, 10)]
 
 # Dev: Actors
 _ACT1 = uuid.UUID("80000000-0000-0000-0000-000000000001")
@@ -154,11 +187,44 @@ async def seed_if_empty() -> None:
 
 
 async def _seed_canonical(session: AsyncSession) -> None:
-    # ── Badges ───────────────────────────────────────────────────────────────
     session.add_all([
-        Badge(id=_B_WALLET_ROOKIE,   badge_key="wallet-rookie",    name="Portfelowy debiut", content="Przyznawana za wykonanie pierwszej poprawnej transakcji testowej.", xp=50.0,  icon_url="https://example.com/badges/wallet-rookie.png"),
-        Badge(id=_B_DEX_EXPLORER,    badge_key="dex-explorer",     name="Odkrywca DeFi",    content="Przyznawana za ukonczenie scenariusza dotyczacego pul plynnosci i swapow.",   xp=100.0, icon_url="https://example.com/badges/dex-explorer.png"),
-        Badge(id=_B_SEASON_CHAMPION, badge_key="season-champion",  name="Mistrz Sezonu",    content="Przyznawana zwyciezcy cotygodniowego sezonu tradingowego.",                  xp=200.0, icon_url="https://example.com/badges/season-champion.png"),
+        # Scenarios
+        Badge(id=_B_GENESIS_BLOCK, badge_key="genesis-block", name="Genesis Block", content="Wykonałeś pierwszy krok w zdecentralizowany świat i wygenerowałeś swój pierwszy blok wiedzy. Witaj w Web3!", xp=0.0, icon_url="/badges/-e-scenario1.png"),
+        Badge(id=_B_MEMPOOL_LORD, badge_key="mempool-lord", name="Władca Mempoola", content="Wysyłanie, odbieranie i opłaty sieciowe (gas fees) nie mają już przed Tobą tajemnic.", xp=0.0, icon_url="/badges/-e-scenario2.png"),
+        Badge(id=_B_PURE_BLOOD_DEGEN, badge_key="pure-blood-degen", name="Degen Czystej Krwi", content="Staking, poole płynności i smart kontrakty opanowane do perfekcji. Jesteś prawdziwym Yield Farmerem.", xp=0.0, icon_url="/badges/-e-scenario3.png"),
+
+        # XP Milestones
+        Badge(id=_B_XP_100, badge_key="xp100", name="Świeżak z Seed Phrase", content="Pierwsze koty za płoty. Masz już fundamenty wiedzy o blockchainie.", xp=0.0, icon_url="/badges/-e-xp100.png"),
+        Badge(id=_B_XP_500, badge_key="xp500", name="Adept Kryptografii", content="Proof of Work? Proof of Stake? Zaczynasz kumać, o co w tym wszystkim biega.", xp=0.0, icon_url="/badges/-e-xp500.png"),
+        Badge(id=_B_XP_1000, badge_key="xp1000", name="Cypherpunk", content="Twoja wiedza o kryptografii i prywatności rośnie szybciej niż trudność kopania Bitcoina.", xp=0.0, icon_url="/badges/-e-xp1000.png"),
+        Badge(id=_B_XP_2500, badge_key="xp2500", name="Węzeł Weryfikujący (Validator)", content="Znasz zasady konsensusu od podszewki. Stajesz się filarem naszej społeczności.", xp=0.0, icon_url="/badges/-e-xp2500.png"),
+        Badge(id=_B_XP_5000, badge_key="xp5000", name="Krypto Maximalista", content="Dla Ciebie blockchain to już nie tylko technologia, to nowy system finansowy.", xp=0.0, icon_url="/badges/-e-xp5000.png"),
+        Badge(id=_B_XP_10000, badge_key="xp10000", name="Satoshi Nakamoto", content="Osiągnąłeś poziom mistrza edukacji. Kimkolwiek jesteś, z tą wiedzą możesz pisać nową historię.", xp=0.0, icon_url="/badges/-e-xp10000.png"),
+
+        # USD Balance Milestones
+        Badge(id=_B_USD_0, badge_key="usd0", name="REKT (Bankrut)", content="Kupiłeś na górce (ATH), sprzedałeś w dołku? Spokojnie, bycie zlikwidowanym to cenna lekcja pokory na rynku.", xp=0.0, icon_url="/badges/-e-usd0.png"),
+        Badge(id=_B_USD_500, badge_key="usd500", name="Krewetka (Shrimp)", content="Skromne, ale solidne początki. Twój krypto-portfel zaczyna nabierać pierwszych kształtów.", xp=0.0, icon_url="/badges/-e-usd500.png"),
+        Badge(id=_B_USD_1000, badge_key="usd1000", name="Krab (Crab)", content="Pierwszy tysiąc! Krok po kroku, systematycznie budujesz swój kapitał.", xp=0.0, icon_url="/badges/-e-usd1000.png"),
+        Badge(id=_B_USD_2500, badge_key="usd2500", name="Ośmiornica (Octopus)", content="Masz swoje macki w kilku dobrych projektach, a Twoje saldo świeci na zielono.", xp=0.0, icon_url="/badges/-e-usd2500.png"),
+        Badge(id=_B_USD_5000, badge_key="usd5000", name="Ryba (Fish)", content="Pływasz w krypto-oceanie z całkiem przyzwoitym kapitałem. Zaczynasz być zauważalny.", xp=0.0, icon_url="/badges/-e-usd5000.png"),
+        Badge(id=_B_USD_10000, badge_key="usd10000", name="Delfin (Dolphin)", content="Pięć cyfr na koncie! Robisz rynkowe fale, a Twój portfel budzi szacunek.", xp=0.0, icon_url="/badges/-e-usd10000.png"),
+        Badge(id=_B_USD_50000, badge_key="usd50000", name="Rekin (Shark)", content="Poczułeś krew na rynku. Wiesz, jak polować na najlepsze inwestycje.", xp=0.0, icon_url="/badges/-e-usd50000.png"),
+        Badge(id=_B_USD_100000, badge_key="usd100000", name="Byk z Wall Street", content="Sześć cyfr. Nie straszne Ci żadne bessy (bear markets) – Twój kapitał pędzi w górę.", xp=0.0, icon_url="/badges/-e-usd100000.png"),
+        Badge(id=_B_USD_250000, badge_key="usd250000", name="Wieloryb (Whale)", content="Twoje transakcje trzęsą rynkiem i wywołują alerty na Twitterze. Jesteś gigantem.", xp=0.0, icon_url="/badges/-e-usd250000.png"),
+        Badge(id=_B_USD_500000, badge_key="usd500000", name="Krypto-Magnat", content="Pół miliona dolarów. Zdecentralizowane giełdy kłaniają Ci się w pas.", xp=0.0, icon_url="/badges/-e-usd500000.png"),
+        Badge(id=_B_USD_1M, badge_key="usd1000000", name="To The Moon! 🚀", content="Witaj w elitarnym klubie milionerów. Przyznaj się, w jakim kolorze zamawiasz swoje Lamborghini?", xp=0.0, icon_url="/badges/-e-usd1000000.png"),
+
+        # Transaction Milestones
+        Badge(id=_B_TX_1, badge_key="tx1", name="Pierwszy Hash", content="Twoja pierwsza transakcja została wykopana i na zawsze zapisana w księdze głównej.", xp=0.0, icon_url="/badges/-e-tx1.png"),
+        Badge(id=_B_TX_5, badge_key="tx5", name="Rozgrzany Portfel", content="Twój klucz prywatny zaczyna parzyć od używania. Pięć pomyślnych operacji na łańcuchu!", xp=0.0, icon_url="/badges/-e-tx5.png"),
+        Badge(id=_B_TX_10, badge_key="tx10", name="Sponsor Górników", content="Dziesięć transakcji! Węzły w sieci i górnicy żyją z opłat od takich ludzi jak Ty.", xp=0.0, icon_url="/badges/-e-tx10.png"),
+        Badge(id=_B_TX_50, badge_key="tx50", name="Aktywny Węzeł", content="Pięćdziesiąt transferów. Jesteś aktywną i integralną częścią krwiobiegu blockchainu.", xp=0.0, icon_url="/badges/-e-tx50.png"),
+        Badge(id=_B_TX_100, badge_key="tx100", name="Mistrz Płynności", content="Setka pękła! Żonglujesz tokenami między portfelami z prędkością światła.", xp=0.0, icon_url="/badges/-e-tx100.png"),
+        Badge(id=_B_TX_500, badge_key="tx500", name="High Frequency Trader", content="Pół tysiąca operacji na liczniku. Przyznaj się, podpiąłeś pod portfel jakiegoś bota transakcyjnego?", xp=0.0, icon_url="/badges/-e-tx500.png"),
+
+        # Special Tasks
+        Badge(id=_B_ALL_COINS, badge_key="all-coins", name="Dywersyfikacja Absolutna", content="Gotta catch 'em all! Posiadasz w portfelu każdy token dostępny w grze. Jesteś przygotowany na każdy scenariusz rynkowy.", xp=0.0, icon_url="/badges/-e-allcoins.png"),
+        Badge(id=_B_QUIZ_ZERO, badge_key="quiz-zero", name="Not Financial Advice (NFA)", content="Zero punktów? Twój mózg właśnie przeszedł twardy widlec (hard fork). Zrób własny research (DYOR) i spróbuj jeszcze raz!", xp=0.0, icon_url="/badges/-e-0quiz.png"),
     ])
 
     # ── Coins ────────────────────────────────────────────────────────────────
@@ -171,63 +237,162 @@ async def _seed_canonical(session: AsyncSession) -> None:
 
     # ── Scenarios ────────────────────────────────────────────────────────────
     session.add_all([
-        Scenario(id=_S_INTRO,     slug="intro",     title="Intro",                    order=1, xp_reward=150.0, token_reward_coin_id=_C_ETH, token_reward_amount=Decimal("0.01"), badge_id=_B_WALLET_ROOKIE),
-        Scenario(id=_S_TRANSFERS, slug="transfers", title="Transfer i kryptoportfel", order=2, xp_reward=150.0, token_reward_coin_id=_C_ETH, token_reward_amount=Decimal("0.01")),
-        Scenario(id=_S_DEFI,      slug="defi",      title="DeFi",                     order=3, xp_reward=200.0, token_reward_coin_id=_C_ETH, token_reward_amount=Decimal("0.02"), badge_id=_B_DEX_EXPLORER),
+        Scenario(id=_S_INTRO,     slug="intro",     title="Intro",                    order=1, xp_reward=150.0, token_reward_coin_id=_C_ETH, token_reward_amount=Decimal("0.01"), badge_id=_B_GENESIS_BLOCK),
+        Scenario(id=_S_TRANSFERS, slug="transfers", title="Transfer i kryptoportfel", order=2, xp_reward=150.0, token_reward_coin_id=_C_ETH, token_reward_amount=Decimal("0.01"), badge_id=_B_MEMPOOL_LORD),
+        Scenario(id=_S_DEFI,      slug="defi",      title="DeFi",                     order=3, xp_reward=200.0, token_reward_coin_id=_C_ETH, token_reward_amount=Decimal("0.02"), badge_id=_B_PURE_BLOOD_DEGEN),
     ])
 
     # ── Theory slides ────────────────────────────────────────────────────────
     session.add_all([
-        TheorySlide(id=_TS[0], scenario_id=_S_INTRO,     title="Klucz publiczny i prywatny",   content="Klucz publiczny sluzy do odbierania srodkow, a klucz prywatny daje pelna kontrole nad portfelem.", order=1),
-        TheorySlide(id=_TS[1], scenario_id=_S_INTRO,     title="Najwieksza tajemnica portfela", content="Fraza seed i klucz prywatny musza pozostac tajne, bo ich utrata oznacza utrate srodkow.",           order=2),
-        TheorySlide(id=_TS[2], scenario_id=_S_INTRO,     title="Nieodwracalnosc transakcji",    content="Transakcje blockchain nie maja opcji cofniecia, dlatego adres odbiorcy trzeba sprawdzac bardzo dokladnie.", order=3),
-        TheorySlide(id=_TS[3], scenario_id=_S_TRANSFERS, title="Adres odbiorcy",                content="Przed wykonaniem transferu porownaj poczatek i koniec adresu, aby uniknac kosztownej pomylki.",    order=1),
-        TheorySlide(id=_TS[4], scenario_id=_S_TRANSFERS, title="Oplata sieciowa",               content="Kazdy transfer zuzywa gas, dlatego saldo musi pokrywac kwote przelewu i oplaty.",                   order=2),
-        TheorySlide(id=_TS[5], scenario_id=_S_TRANSFERS, title="Historia aktywnosci",           content="Analiza historii portfela pomaga wykrywac nieudane proby wysylek i planowac kolejne kroki.",        order=3),
-        TheorySlide(id=_TS[6], scenario_id=_S_DEFI,      title="Czym jest pula plynnosci",      content="Pula plynnosci laczy dwa tokeny i pozwala na swap bez centralnego posrednika.",                     order=1),
-        TheorySlide(id=_TS[7], scenario_id=_S_DEFI,      title="Slippage i kurs",               content="Im mniejsza pula w relacji do zlecenia, tym gorszy kurs i wiekszy slippage dla uzytkownika.",      order=2),
-        TheorySlide(id=_TS[8], scenario_id=_S_DEFI,      title="Ryzyko DeFi",                   content="Swapy i protokoly DeFi wymagaja sprawdzania oplat, plynnosci oraz wiarygodnosci kontraktow.",      order=3),
+        # _S_INTRO
+        TheorySlide(id=_TS[0], scenario_id=_S_INTRO, title="Czym jest Blockchain? 🌐", content="To cyfrowa księga transakcji. W przeciwieństwie do systemów bankowych, nie jest kontrolowana przez jedną instytucję. Księga jest rozproszona na tysiące komputerów, co sprawia, że każda próba zmiany danych jest natychmiast wykrywana i odrzucana.", order=1),
+        TheorySlide(id=_TS[1], scenario_id=_S_INTRO, title="Portfel Non-custodial 👛", content="Aplikacje takie jak MetaMask to portfele typu \"non-custodial\" (bez nadzoru). Oznacza to, że tylko Ty masz kontrolę nad swoimi kluczami prywatnymi i nikt inny nie może zablokować ani zająć Twoich środków.", order=2),
+        TheorySlide(id=_TS[2], scenario_id=_S_INTRO, title="Święta zasada Frazy Seed 🗝️", content="Twój klucz do portfela to 12 losowych słów (Fraza Seed). Nigdy nie rób im screena! Najbezpieczniej jest zapisać je fizycznie na kartce papieru i schować w bezpiecznym miejscu.", order=3),
+        TheorySlide(id=_TS[3], scenario_id=_S_INTRO, title="Magia odzyskiwania ♻️", content="Fraza Seed jest potężna. Jeśli zgubisz telefon lub zapomnisz hasła do aplikacji, możesz użyć swojej zapisanej frazy, aby odzyskać dostęp do swoich środków na dowolnym innym urządzeniu.", order=4),
+
+        # _S_TRANSFERS
+        TheorySlide(id=_TS[4], scenario_id=_S_TRANSFERS, title="Bezpieczne adresy 📬", content="Adres publiczny to Twój numer konta (np. 0x1A2...). Kiedy wysyłasz przelew, używaj opcji \"Kopiuj-Wklej\". Zanim klikniesz wyślij, zawsze porównaj z oryginałem pierwsze i ostatnie 4 znaki wklejonego adresu.", order=1),
+        TheorySlide(id=_TS[5], scenario_id=_S_TRANSFERS, title="Paliwo sieciowe (Gas Fee) ⛽", content="Przelewy nie są darmowe. Płacisz opłatę \"Gas\", która trafia do osób utrzymujących sieć. Wysokość tej opłaty nie zależy od przesyłanej kwoty, ale od aktualnego obciążenia sieci (im więcej osób robi przelewy, tym jest drożej).", order=2),
+        TheorySlide(id=_TS[6], scenario_id=_S_TRANSFERS, title="Kompatybilność sieci 🚧", content="Blockchainy to oddzielne światy. Nie możesz wysłać Bitcoina (BTC) bezpośrednio na adres portfela Ethereum. Wysłanie środków na adres innej, niekompatybilnej sieci spowoduje ich bezpowrotną utratę.", order=3),
+        TheorySlide(id=_TS[7], scenario_id=_S_TRANSFERS, title="Eksplorator Bloków 🔍", content="W krypto wszystko jest publiczne. Strony takie jak Etherscan to tzw. Eksploratory Bloków. Służą one do podglądania statusu transakcji i historii operacji na dowolnym adresie publicznym.", order=4),
+
+        # _S_DEFI
+        TheorySlide(id=_TS[8],  scenario_id=_S_DEFI, title="Smart Kontrakty 🤖", content="W DeFi nie ma prezesów ani pośredników. Ich rolę przejmuje Smart Kontrakt – samowykonujący się kod działający na blockchainie, który automatycznie realizuje wymiany na z góry określonych warunkach.", order=1),
+        TheorySlide(id=_TS[9],  scenario_id=_S_DEFI, title="Zrozumieć Stablecoiny 💵", content="Rynki krypto bywają szalone. Aby przeczekać spadki, używa się Stablecoinów (np. USDC). To specjalne tokeny, których wartość jest sztucznie powiązana 1:1 z walutą tradycyjną, np. dolarem.", order=2),
+        TheorySlide(id=_TS[10], scenario_id=_S_DEFI, title="Connect Wallet 🔌", content="Aby użyć giełdy zdecentralizowanej (DEX), musisz kliknąć \"Connect Wallet\". Oznacza to udzielenie aplikacji uprawnień do widzenia Twojego adresu i proszenia Cię o zatwierdzanie transakcji (aplikacja nadal nie ma dostępu do Twojej Frazy Seed).", order=3),
+        TheorySlide(id=_TS[11], scenario_id=_S_DEFI, title="Swap i Slippage 🔄", content="Wymiana to \"Swap\". Ze względu na wahania cen w trakcie wymiany, ustawiasz tolerancję zwaną \"Slippage\". Jeśli cena zmieni się na rynku bardziej, niż pozwolił na to Twój ustawiony Slippage, transakcja Swap zakończy się błędem (Fail).", order=4),
     ])
 
     # ── Quiz questions ───────────────────────────────────────────────────────
     session.add_all([
-        QuizQuestion(id=_QQ[0], scenario_id=_S_INTRO,     content="Komu mozesz bezpiecznie udostepnic swoj klucz prywatny?",     order=1),
-        QuizQuestion(id=_QQ[1], scenario_id=_S_INTRO,     content="Co stanie sie po wysylce srodkow na zly adres?",              order=2),
-        QuizQuestion(id=_QQ[2], scenario_id=_S_TRANSFERS, content="Co trzeba sprawdzic przed wysylka testowego przelewu?",       order=1),
-        QuizQuestion(id=_QQ[3], scenario_id=_S_TRANSFERS, content="Dlaczego historia aktywnosci portfela jest przydatna?",       order=2),
-        QuizQuestion(id=_QQ[4], scenario_id=_S_DEFI,      content="Po czym backend rozpoznaje poprawna pule dla pary tokenow?",  order=1),
-        QuizQuestion(id=_QQ[5], scenario_id=_S_DEFI,      content="Co moze zwiekszyc koszt lub pogorszyc wynik swapu?",         order=2),
+        # _S_INTRO
+        QuizQuestion(id=_QQ[0], scenario_id=_S_INTRO, content="Gdzie najlepiej przechowywać swoją frazę seed?", order=1),
+        QuizQuestion(id=_QQ[1], scenario_id=_S_INTRO, content="Co się stanie, jeśli zapomnisz hasła do aplikacji portfela, ale masz zapisaną frazę seed?", order=2),
+        QuizQuestion(id=_QQ[2], scenario_id=_S_INTRO, content="Dlaczego blockchain jest uważany za bezpieczny?", order=3),
+        QuizQuestion(id=_QQ[3], scenario_id=_S_INTRO, content="Co to znaczy, że portfel jest \"non-custodial\"?", order=4),
+
+        # _S_TRANSFERS
+        QuizQuestion(id=_QQ[4], scenario_id=_S_TRANSFERS, content="Od czego zależy wysokość opłaty za gaz (Gas Fee)?", order=1),
+        QuizQuestion(id=_QQ[5], scenario_id=_S_TRANSFERS, content="Co powinieneś zrobić przed kliknięciem \"Wyślij\"?", order=2),
+        QuizQuestion(id=_QQ[6], scenario_id=_S_TRANSFERS, content="Czy możesz wysłać bitcoina (BTC) bezpośrednio na adres portfela Ethereum (ETH)?", order=3),
+        QuizQuestion(id=_QQ[7], scenario_id=_S_TRANSFERS, content="Do czego służy Eksplorator Bloków (np. Etherscan)?", order=4),
+
+        # _S_DEFI
+        QuizQuestion(id=_QQ[8],  scenario_id=_S_DEFI, content="Co to jest Smart Kontrakt w świecie DeFi?", order=1),
+        QuizQuestion(id=_QQ[9],  scenario_id=_S_DEFI, content="Co to jest Stablecoin (np. USDC)?", order=2),
+        QuizQuestion(id=_QQ[10], scenario_id=_S_DEFI, content="Co oznacza termin \"Connect Wallet\" na stronie giełdy DEX?", order=3),
+        QuizQuestion(id=_QQ[11], scenario_id=_S_DEFI, content="Dlaczego transakcja typu \"Swap\" może się nie udać (Fail)?", order=4),
     ])
 
     # ── Quiz answers ─────────────────────────────────────────────────────────
     session.add_all([
-        QuizAnswer(id=_QA[0],  question_id=_QQ[0], content="Nikomu, nawet supportowi.",                            is_correct=True,  order=1, explanation="Klucz prywatny musi pozostac tajny, bo daje pelna kontrole nad srodkami."),
-        QuizAnswer(id=_QA[1],  question_id=_QQ[0], content="Kazdemu kto wysyla Ci krypto.",                        is_correct=False, order=2),
-        QuizAnswer(id=_QA[2],  question_id=_QQ[0], content="Tylko znajomym z zespolu.",                            is_correct=False, order=3),
-        QuizAnswer(id=_QA[3],  question_id=_QQ[1], content="Transakcja zostanie automatycznie cofnieta.",          is_correct=False, order=1),
-        QuizAnswer(id=_QA[4],  question_id=_QQ[1], content="Srodki przepadna bezpowrotnie.",                       is_correct=True,  order=2, explanation="Transakcje blockchain sa nieodwracalne i nie maja centrum obslugi reklamacji."),
-        QuizAnswer(id=_QA[5],  question_id=_QQ[1], content="Bank zablokuje siec i zwroci srodki.",                 is_correct=False, order=3),
-        QuizAnswer(id=_QA[6],  question_id=_QQ[2], content="Adres odbiorcy oraz dostepne saldo.",                  is_correct=True,  order=1, explanation="Najpierw potwierdz adres odbiorcy i dostepne saldo wraz z oplata."),
-        QuizAnswer(id=_QA[7],  question_id=_QQ[2], content="Kolor aplikacji portfela.",                            is_correct=False, order=2),
-        QuizAnswer(id=_QA[8],  question_id=_QQ[2], content="Tylko nazwe tokena bez kwoty.",                        is_correct=False, order=3),
-        QuizAnswer(id=_QA[9],  question_id=_QQ[3], content="Pozwala przegladac wczesniejsze operacje.",            is_correct=True,  order=1, explanation="Pozwala analizowac wykonane operacje i szybciej wykrywac bledy."),
-        QuizAnswer(id=_QA[10], question_id=_QQ[3], content="Zastepuje klucz prywatny.",                            is_correct=False, order=2),
-        QuizAnswer(id=_QA[11], question_id=_QQ[3], content="Automatycznie usuwa oplaty sieciowe.",                 is_correct=False, order=3),
-        QuizAnswer(id=_QA[12], question_id=_QQ[4], content="Po unikalnej parze tokenow w kanonicznej kolejnosci.", is_correct=True,  order=1, explanation="W MVP jedna pula jest wyznaczana po unikalnej parze coin_a_id i coin_b_id."),
-        QuizAnswer(id=_QA[13], question_id=_QQ[4], content="Po ostatnim adresie portfela uzytkownika.",            is_correct=False, order=2),
-        QuizAnswer(id=_QA[14], question_id=_QQ[4], content="Po dowolnej kolejnosci coinow bez ograniczen.",        is_correct=False, order=3),
-        QuizAnswer(id=_QA[15], question_id=_QQ[5], content="Niska plynnosc i oplata puli.",                        is_correct=True,  order=1, explanation="Niska plynnosc i oplata puli przekladaja sie na gorszy wynik wymiany."),
-        QuizAnswer(id=_QA[16], question_id=_QQ[5], content="Fakt, ze token ma ikonke.",                            is_correct=False, order=2),
-        QuizAnswer(id=_QA[17], question_id=_QQ[5], content="Sam numer bloku bez kwoty.",                           is_correct=False, order=3),
+        # _QQ[0] - Gdzie najlepiej przechowywać swoją frazę seed?
+        QuizAnswer(id=_QA[0],  question_id=_QQ[0], content="W folderze \"Hasła\" na komputerze.", is_correct=False, order=1),
+        QuizAnswer(id=_QA[1],  question_id=_QQ[0], content="W wiadomości e-mail do samego siebie.", is_correct=False, order=2),
+        QuizAnswer(id=_QA[2],  question_id=_QQ[0], content="Zapisaną fizycznie na kartce i schowaną w bezpiecznym miejscu.", is_correct=True, order=3),
+        QuizAnswer(id=_QA[3],  question_id=_QQ[0], content="W galerii zdjęć w telefonie jako screenshot.", is_correct=False, order=4),
+
+        # _QQ[1] - Co się stanie, jeśli zapomnisz hasła...
+        QuizAnswer(id=_QA[4],  question_id=_QQ[1], content="Tracisz środki na zawsze.", is_correct=False, order=1),
+        QuizAnswer(id=_QA[5],  question_id=_QQ[1], content="Musisz napisać do supportu blockchaina.", is_correct=False, order=2),
+        QuizAnswer(id=_QA[6],  question_id=_QQ[1], content="Możesz odzyskać dostęp do środków na dowolnym innym urządzeniu używając frazy seed.", is_correct=True, order=3),
+        QuizAnswer(id=_QA[7],  question_id=_QQ[1], content="Musisz zapłacć karę w tokenach, aby odblokować konto.", is_correct=False, order=4),
+
+        # _QQ[2] - Dlaczego blockchain jest uważany za bezpieczny?
+        QuizAnswer(id=_QA[8],  question_id=_QQ[2], content="Ponieważ jest kontrolowany przez policję internetową.", is_correct=False, order=1),
+        QuizAnswer(id=_QA[9],  question_id=_QQ[2], content="Ponieważ nikt nie ma do niego dostępu.", is_correct=False, order=2),
+        QuizAnswer(id=_QA[10], question_id=_QQ[2], content="Ponieważ jest rozproszony na tysiące komputerów i każda próba zmiany danych jest natychmiast wykrywana.", is_correct=True, order=3),
+        QuizAnswer(id=_QA[11], question_id=_QQ[2], content="Bo wymaga podania numeru dowodu przy każdej transakcji.", is_correct=False, order=4),
+
+        # _QQ[3] - Co to znaczy, że portfel jest "non-custodial"?
+        QuizAnswer(id=_QA[12], question_id=_QQ[3], content="Że tylko Ty masz kontrolę nad kluczami prywatnymi i nikt inny nie może zablokować Twoich środków.", is_correct=True, order=1),
+        QuizAnswer(id=_QA[13], question_id=_QQ[3], content="Że portfel jest darmowy i nie pobiera żadnych opłat.", is_correct=False, order=2),
+        QuizAnswer(id=_QA[14], question_id=_QQ[3], content="Że portfel wymaga podłączenia do konta bankowego.", is_correct=False, order=3),
+        QuizAnswer(id=_QA[15], question_id=_QQ[3], content="Że portfel automatycznie inwestuje Twoje pieniądze.", is_correct=False, order=4),
+
+        # _QQ[4] - Od czego zależy wysokość opłaty za gaz...
+        QuizAnswer(id=_QA[16], question_id=_QQ[4], content="Od kwoty, jaką przesyłasz.", is_correct=False, order=1),
+        QuizAnswer(id=_QA[17], question_id=_QQ[4], content="Od aktualnego obciążenia sieci (liczby osób wykonujących transakcje).", is_correct=True, order=2),
+        QuizAnswer(id=_QA[18], question_id=_QQ[4], content="Od pory dnia w Twojej strefie czasowej.", is_correct=False, order=3),
+        QuizAnswer(id=_QA[19], question_id=_QQ[4], content="Od tego, jak długo masz założony portfel.", is_correct=False, order=4),
+
+        # _QQ[5] - Co powinieneś zrobić przed kliknięciem "Wyślij"?
+        QuizAnswer(id=_QA[20], question_id=_QQ[5], content="Zrestartować telefon.", is_correct=False, order=1),
+        QuizAnswer(id=_QA[21], question_id=_QQ[5], content="Porównać wklejony adres odbiorcy z oryginałem (sprawdzić początek i koniec).", is_correct=True, order=2),
+        QuizAnswer(id=_QA[22], question_id=_QQ[5], content="Zmienić hasło do portfela.", is_correct=False, order=3),
+        QuizAnswer(id=_QA[23], question_id=_QQ[5], content="Zadzwonić do odbiorcy, żeby potwierdzić, że jest online.", is_correct=False, order=4),
+
+        # _QQ[6] - Czy możesz wysłać bitcoina (BTC) bezpośrednio...
+        QuizAnswer(id=_QA[24], question_id=_QQ[6], content="Tak, system automatycznie je przewalutuje.", is_correct=False, order=1),
+        QuizAnswer(id=_QA[25], question_id=_QQ[6], content="Nie, wysłanie środków na adres innej, niekompatybilnej sieci spowoduje ich utratę.", is_correct=True, order=2),
+        QuizAnswer(id=_QA[26], question_id=_QQ[6], content="Tak, ale opłata za gaz będzie wyższa.", is_correct=False, order=3),
+        QuizAnswer(id=_QA[27], question_id=_QQ[6], content="Tylko jeśli kwota jest mniejsza niż 1 ETH.", is_correct=False, order=4),
+
+        # _QQ[7] - Do czego służy Eksplorator Bloków...
+        QuizAnswer(id=_QA[28], question_id=_QQ[7], content="Do kupowania nowych tokenów.", is_correct=False, order=1),
+        QuizAnswer(id=_QA[29], question_id=_QQ[7], content="Do rozmawiania z innymi użytkownikami krypto.", is_correct=False, order=2),
+        QuizAnswer(id=_QA[30], question_id=_QQ[7], content="Do podglądania statusu transakcji i historii operacji na dowolnym adresie publicznym.", is_correct=True, order=3),
+        QuizAnswer(id=_QA[31], question_id=_QQ[7], content="Do usuwania błędnych transakcji z sieci.", is_correct=False, order=4),
+
+        # _QQ[8] - Co to jest Smart Kontrakt...
+        QuizAnswer(id=_QA[32], question_id=_QQ[8], content="Umowa podpisana u notariusza i skopiowana na pendrive.", is_correct=False, order=1),
+        QuizAnswer(id=_QA[33], question_id=_QQ[8], content="Samowykonujący się kod na blockchainie, który realizuje warunki bez pośredników.", is_correct=True, order=2),
+        QuizAnswer(id=_QA[34], question_id=_QQ[8], content="Rodzaj szybciej działającego portfela.", is_correct=False, order=3),
+        QuizAnswer(id=_QA[35], question_id=_QQ[8], content="Program antywirusowy chroniący giełdę.", is_correct=False, order=4),
+
+        # _QQ[9] - Co to jest Stablecoin...
+        QuizAnswer(id=_QA[36], question_id=_QQ[9], content="Token, którego cena zawsze rośnie o 1% dziennie.", is_correct=False, order=1),
+        QuizAnswer(id=_QA[37], question_id=_QQ[9], content="Kryptowaluta, której nie można sprzedać przez rok.", is_correct=False, order=2),
+        QuizAnswer(id=_QA[38], question_id=_QQ[9], content="Token, którego wartość jest powiązana 1:1 z walutą tradycyjną, np. dolarem.", is_correct=True, order=3),
+        QuizAnswer(id=_QA[39], question_id=_QQ[9], content="Aplikacja, która nigdy się nie zawiesza.", is_correct=False, order=4),
+
+        # _QQ[10] - Co oznacza termin "Connect Wallet"...
+        QuizAnswer(id=_QA[40], question_id=_QQ[10], content="Przesłanie wszystkich swoich środków na tę stronę.", is_correct=False, order=1),
+        QuizAnswer(id=_QA[41], question_id=_QQ[10], content="Podanie swojego klucza prywatnego stronie internetowej.", is_correct=False, order=2),
+        QuizAnswer(id=_QA[42], question_id=_QQ[10], content="Udzielenie aplikacji uprawnień do widzenia Twojego adresu i proszenia Cię o zatwierdzanie transakcji.", is_correct=True, order=3),
+        QuizAnswer(id=_QA[43], question_id=_QQ[10], content="Rejestrację konta za pomocą e-maila i hasła.", is_correct=False, order=4),
+
+        # _QQ[11] - Dlaczego transakcja typu "Swap" może się nie udać...
+        QuizAnswer(id=_QA[44], question_id=_QQ[11], content="Ponieważ Twoje połączenie Wi-Fi na chwilę zerwało.", is_correct=False, order=1),
+        QuizAnswer(id=_QA[45], question_id=_QQ[11], content="Ponieważ cena zmieniła się bardziej, niż pozwolił na to ustawiony przez Ciebie \"Slippage\".", is_correct=True, order=2),
+        QuizAnswer(id=_QA[46], question_id=_QQ[11], content="Ponieważ giełda DEX została zamknięta na przerwę świąteczną.", is_correct=False, order=3),
+        QuizAnswer(id=_QA[47], question_id=_QQ[11], content="Ponieważ próbowałeś wymienić tokeny po godzinie 22:00.", is_correct=False, order=4),
     ])
 
     # ── Task slides ──────────────────────────────────────────────────────────
     session.add_all([
-        TaskSlide(id=_TSK[0], scenario_id=_S_INTRO,     title="Wyslij testowe ETH",          content="Otworz telefon, przejdz do portfela i wyslij niewielka ilosc ETH na testowy adres.",                                       order=1),
-        TaskSlide(id=_TSK[1], scenario_id=_S_TRANSFERS, title="Zweryfikuj adres odbiorcy",    content="Porownaj poczatek i koniec adresu, a potem potwierdz kwote transferu wraz z oplata.",                                     order=1),
-        TaskSlide(id=_TSK[2], scenario_id=_S_TRANSFERS, title="Przejrzyj historie aktywnosci", content="Sprawdz czy wykonany transfer pojawil sie w historii i czy saldo zostalo poprawnie zaktualizowane.",                    order=2),
-        TaskSlide(id=_TSK[3], scenario_id=_S_DEFI,      title="Wyszukaj najlepsza pule",      content="Porownaj pule ETH/USDC oraz ETH/DAI, aby zobaczyc roznice w rezerwach i oplatach.",                                      order=1),
-        TaskSlide(id=_TSK[4], scenario_id=_S_DEFI,      title="Wykonaj edukacyjny swap",      content="Zamien czesc stablecoinow na ETH i sprawdz jak zmienia sie wynik przy roznej plynnosci.",                                order=2),
+        # _S_INTRO
+        TaskSlide(id=_TSK[0], scenario_id=_S_INTRO, title="Załóż swój portfel 👛 (1/3)", 
+                  content="Cześć! Czas założyć Twój pierwszy portfel. To najważniejszy moment.", 
+                  order=1),
+        TaskSlide(id=_TSK[1], scenario_id=_S_INTRO, title="Załóż swój portfel 👛 (2/3)", 
+                  content="Otwórz aplikację \"Portfel\". Po kliknięciu \"Generuj Portfel\". Zobaczysz 12 słów. Musisz je spisać w bezpiecznym miejscu dokładnie w takiej kolejności, w jakiej się pojawią.", 
+                  order=2),
+        TaskSlide(id=_TSK[2], scenario_id=_S_INTRO, title="Załóż swój portfel 👛 (3/3)", 
+                  content="Gdy zamkniesz okno z frazą, poproszę Cię o jej ponowne wpisanie, żeby upewnić się, że nie popełniłeś błędu. Gotowy? Do dzieła!", 
+                  order=3),
+        
+        # _S_TRANSFERS
+        TaskSlide(id=_TSK[3], scenario_id=_S_TRANSFERS, title="Wyślij ETH 📬 (1/3)", 
+                  content="Twój portfel jest gotowy i doładowany testowymi tokenami! Czas na pierwszą płatność.", 
+                  order=1),
+        TaskSlide(id=_TSK[4], scenario_id=_S_TRANSFERS, title="Wyślij ETH 📬 (2/3)", 
+                  content="Skopiowałeś adres? Jest to adres twórców gry. Skopiuj go uważnie.", 
+                  order=2),
+        TaskSlide(id=_TSK[5], scenario_id=_S_TRANSFERS, title="Wyślij ETH 📬 (3/3)", 
+                  content="Wejdź w funkcję \"Send\" w swoim portfelu, wklej adres i prześlij ETH.", 
+                  order=3),
+        
+        # _S_DEFI
+        TaskSlide(id=_TSK[6], scenario_id=_S_DEFI, title="Wykonaj Swap 🔄 (1/3)", 
+                  content="Ostatni krok! Wejdziemy teraz na giełdę DEX. To tutaj dzieje się magia DeFi.", 
+                  order=1),
+        TaskSlide(id=_TSK[7], scenario_id=_S_DEFI, title="Wykonaj Swap 🔄 (2/3)", 
+                  content="Chcemy zabezpieczyć Twoje zyski. Twoim zadaniem jest wymienić (Swap) posiadane ETH na dowolny inny coin.", 
+                  order=2),
+        TaskSlide(id=_TSK[8], scenario_id=_S_DEFI, title="Wykonaj Swap 🔄 (3/3)", 
+                  content="Otwórz aplikację \"EthDEX\" wybierz tokeny, wpisz kwotę i zatwierdź transakcję w portfelu.", 
+                  order=3),
     ])
 
 
@@ -442,10 +607,9 @@ async def _seed_dev(session: AsyncSession) -> None:
 
     # ── User badges ──────────────────────────────────────────────────────────
     session.add_all([
-        UserBadge(user_id=_U1, badge_id=_B_WALLET_ROOKIE),
-        UserBadge(user_id=_U1, badge_id=_B_DEX_EXPLORER),
-        UserBadge(user_id=_U1, badge_id=_B_SEASON_CHAMPION),
-        UserBadge(user_id=_U2, badge_id=_B_WALLET_ROOKIE),
+        UserBadge(user_id=_U1, badge_id=_B_GENESIS_BLOCK),
+        UserBadge(user_id=_U1, badge_id=_B_MEMPOOL_LORD),
+        UserBadge(user_id=_U2, badge_id=_B_GENESIS_BLOCK),
     ])
 
     # ── Current season + start-of-week snapshots ─────────────────────────────

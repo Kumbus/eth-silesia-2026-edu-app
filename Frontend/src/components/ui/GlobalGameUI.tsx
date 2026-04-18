@@ -193,7 +193,11 @@ export default function GlobalGameUI() {
 												className='group/badge relative w-10 h-10 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-center hover:bg-amber-50 hover:border-amber-200 transition-colors cursor-help'
 											>
 												{badge.icon_url ? (
-													<img src={badge.icon_url} alt={badge.name} className='w-7 h-7 object-contain' />
+													<img 
+														src={badge.icon_url.startsWith('http') ? badge.icon_url : badge.icon_url.replace('-e-', '')} 
+														alt={badge.name} 
+														className='w-7 h-7 object-contain' 
+													/>
 												) : (
 													<Award size={20} className='text-slate-300 group-hover/badge:text-amber-500 transition-colors' />
 												)}

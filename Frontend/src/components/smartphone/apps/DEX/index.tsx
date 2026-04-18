@@ -6,8 +6,10 @@ import { useSmartphoneStore } from '@/store/useSmartphoneStore';
 import { useCoinList, type Coin } from '@/hooks/useCoinList';
 import { useBalances } from '@/hooks/useBalances';
 import { usePools } from '@/hooks/usePools';
+import { useDialogStore } from '@/store/useDialogStore';
 import Cookies from 'js-cookie'
 import { findRoute, simulateSwap } from '@/lib/dex-utils';
+import TransactionSuccess from '@/components/ui/TransactionSuccess';
 
 interface MobileDEXProps {
 	onOpenFullscreen: () => void;
@@ -19,6 +21,7 @@ export default function MobileDEX({ onOpenFullscreen, onTaskComplete }: MobileDE
 	const { coins, loading: coinsLoading, refresh: refreshCoins } = useCoinList();
 	const { balances, refreshBalances } = useBalances();
 	const { pools, loading: poolsLoading } = usePools();
+	const { showDialog } = useDialogStore();
 
 	const loading = coinsLoading || poolsLoading;
 
@@ -28,6 +31,8 @@ export default function MobileDEX({ onOpenFullscreen, onTaskComplete }: MobileDE
 	const [swapped, setSwapped] = useState(false);
 	const [swapLoading, setSwapLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const [lastSwapAmount, setLastSwapAmount] = useState('0');
+	const [showSuccess, setShowSuccess] = useState(false);
 
 	// Auto-select defaults once coins are loaded
 	useEffect(() => {
@@ -101,9 +106,14 @@ export default function MobileDEX({ onOpenFullscreen, onTaskComplete }: MobileDE
 
 			if (res.ok) {
 				setSwapped(true);
+				setLastSwapAmount(toAmount);
 				setFromAmount('');
 				refreshCoins();
 				refreshBalances();
+				
+				setShowSuccess(true);
+				
+				showDialog(['Wymiana zakończona sukcesem!', `Otrzymałeś ${toAmount} ${toToken?.symbol}.`], 'EthDEX');
 				
 				// Reset swapped state after 3 seconds
 				setTimeout(() => setSwapped(false), 3000);
@@ -271,6 +281,18 @@ export default function MobileDEX({ onOpenFullscreen, onTaskComplete }: MobileDE
 					</>
 				)}
 			</div>
+
+			{showSuccess && (
+				<div className="absolute inset-0 z-50">
+					<TransactionSuccess 
+						title="Wymiana wykonana"
+						amount={lastSwapAmount}
+						symbol={toToken?.symbol || ''}
+						onClose={() => setShowSuccess(false)}
+						dark
+					/>
+				</div>
+			)}
 		</div>
 	);
 }

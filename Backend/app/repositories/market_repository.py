@@ -187,17 +187,9 @@ class ExchangeRepository(BaseRepository[Exchange]):
         )
         return list(result.scalars().all())
 
-    async def get_recent_for_actor(
-        self, actor_id: uuid.UUID, limit: int = 5
-    ) -> list[Exchange]:
+    async def get_count_by_actor(self, actor_id: uuid.UUID) -> int:
+        from sqlalchemy import func
         result = await self.db.execute(
-            select(Exchange)
-            .where(Exchange.actor_id == actor_id)
-            .options(
-                selectinload(Exchange.from_coin),
-                selectinload(Exchange.to_coin),
-            )
-            .order_by(Exchange.created_at.desc())
-            .limit(limit)
+            select(func.count(Exchange.id)).where(Exchange.actor_id == actor_id)
         )
-        return list(result.scalars().all())
+        return result.scalar() or 0
