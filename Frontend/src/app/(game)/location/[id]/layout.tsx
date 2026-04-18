@@ -16,7 +16,7 @@ export default async function LocationLayout({
 	const { id } = await params;
 
 	return (
-		<div className='min-h-screen bg-slate-50 flex flex-col font-sans'>
+		<div className='min-h-screen bg-transparent flex flex-col font-sans'>
 			<main className='flex-1 flex flex-col relative overflow-hidden'>
 				{children}
 			</main>

@@ -1,6 +1,6 @@
 'use client';
 
-import { Coins, Map, Smartphone, Star, User } from 'lucide-react';
+import { Coins, Star, User } from 'lucide-react';
 import { useSmartphoneStore } from '@/store/useSmartphoneStore';
 import CharacterDialog from '@/components/character/CharacterDialog';
 import SmartphoneModal from '../smartphone/SmartphoneModal';
@@ -15,15 +15,15 @@ export default function GlobalGameUI() {
 		<>
 			<button
 				onClick={togglePhone}
-				className='fixed top-4 right-4 z-[80] w-14 h-14 bg-slate-800 text-white rounded-full flex items-center justify-center shadow-xl hover:scale-110 hover:bg-slate-700 active:scale-95 transition-all border-4 border-slate-600'
+				className='fixed top-4 right-4 z-[80] p-2 bg-transparent text-white flex items-center justify-center hover:scale-110 active:scale-95 transition-transform'
 				title='Otwórz wirtualny smartfon'>
-				<Smartphone size={24} />
+				<img src="/images/icons/phone.svg" alt="Telefon" className="w-12 h-12" />
 			</button>
 			<Link
 				href='/map'
-				className='fixed top-20 right-4 z-[80] w-14 h-14 bg-slate-800 text-white rounded-full flex items-center justify-center shadow-xl hover:scale-110 hover:bg-slate-700 active:scale-95 transition-all border-4 border-slate-600'
+				className='fixed top-20 right-4 z-[80] p-2 bg-transparent text-white flex items-center justify-center hover:scale-110 active:scale-95 transition-transform'
 				title='Otwórz mapę'>
-				<Map size={24} />
+				<img src="/images/icons/map.svg" alt="Mapa" className="w-12 h-12" />
 			</Link>
 
 			<SmartphoneModal />

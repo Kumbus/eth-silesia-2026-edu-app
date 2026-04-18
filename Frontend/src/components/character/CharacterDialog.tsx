@@ -4,59 +4,53 @@ import Image from 'next/image';
 import { useDialogStore } from '@/store/useDialogStore';
 
 export default function CharacterDialog() {
-	const { isOpen, messages, currentIndex, characterName, advanceDialog } =
-		useDialogStore();
+  const { isOpen, messages, currentIndex, characterName, advanceDialog, spriteImage } = useDialogStore();
 
-	if (!isOpen || messages.length === 0) return null;
+  if (!isOpen || messages.length === 0) return null;
 
-	return (
-		<>
-			{/* ZACIENIONE TŁO (Backdrop) */}
-			{/* Dodano: bg-slate-900/70 (ciemne tło z 70% opacity), backdrop-blur-sm (delikatne rozmycie gry pod spodem) */}
-			<div
-				className='fixed inset-0 bg-slate-900/30 z-[90] cursor-pointer animate-in fade-in duration-300'
-				onClick={advanceDialog}
-				title='Kliknij, aby kontynuować'
-			/>
+  return (
+    <>
+      {/* ZACIENIONE TŁO (Backdrop) */}
+      <div
+        className='fixed inset-0 bg-[rgba(0,0,0,0.7)] z-[90] cursor-pointer animate-in fade-in duration-300'
+        onClick={advanceDialog}
+        title='Kliknij, aby kontynuować'
+      />
 
-			{/* Kontener na postać i dialog */}
-			{/* Zmieniono pozycjonowanie na flex-row, aby duża postać i dymek ładnie obok siebie leżały */}
-			<div className='fixed bottom-0 right-0 p-4 md:p-12 z-[100] pointer-events-none flex flex-col md:flex-row items-end justify-center md:justify-end gap-6 animate-in slide-in-from-bottom-12 fade-in duration-500 max-w-7xl mx-auto'>
-				{/* Dymek dialogowy */}
-				<div className='w-full md:w-[500px] bg-slate-50 p-6 md:p-8 rounded-3xl border-4 border-slate-200 shadow-2xl relative pointer-events-auto mb-4 md:mb-12'>
-					<h3 className='font-extrabold text-blue-600 mb-2 text-sm uppercase tracking-wider'>
-						{characterName}
-					</h3>
+      {/* Kontener na postać i dialog */}
+      {/* Zmieniono pozycjonowanie na flex-row, aby duża postać i dymek ładnie obok siebie leżały */}
+      <div className='fixed bottom-0 right-0 p-4 md:p-12 z-[100] pointer-events-none flex flex-col md:flex-row items-end justify-center md:justify-end gap-6 animate-in slide-in-from-bottom-12 fade-in duration-500 max-w-7xl mx-auto'>
+        {/* Dymek dialogowy */}
+        <div className='w-full md:w-[500px] bg-slate-50 p-6 md:p-8 rounded-3xl border-slate-200 shadow-2xl relative pointer-events-auto mb-4 md:mb-12'>
 
-					{/* Aktualna wiadomość */}
-					<p className='text-slate-800 leading-relaxed text-lg md:text-xl min-h-[5rem] font-medium'>
-						{messages[currentIndex]}
-					</p>
+          <p className='text-slate-800 leading-relaxed text-2xl font-bold'>
+            {messages[currentIndex]}
+          </p>
 
-					{/* Wskaźnik, że można kliknąć dalej */}
-					<div className='absolute bottom-4 right-6 text-sm text-slate-400 font-bold animate-pulse flex items-center gap-2'>
-						Kliknij ekran <span className='text-xl'>▼</span>
-					</div>
+          {/* Wskaźnik, że można kliknąć dalej */}
+          <div className='absolute bottom-4 right-6 text-sm text-slate-400 font-bold animate-pulse flex items-center gap-2'>
+            Kliknij ekran <span className='text-xl'>▼</span>
+          </div>
 
-					{/* Ogon dymka skierowany w stronę postaci (w prawo) */}
-					<div className='hidden md:block absolute bottom-8 -right-4 w-6 h-6 bg-slate-50 border-r-4 border-t-4 border-slate-200 transform rotate-45'></div>
-					{/* Ogon dymka dla wersji mobilnej (skierowany w dół) */}
-					<div className='md:hidden absolute -bottom-3 left-1/2 -translate-x-1/2 w-6 h-6 bg-slate-50 border-r-4 border-b-4 border-slate-200 transform rotate-45'></div>
-				</div>
+          {/* Ogon dymka skierowany w stronę postaci (w prawo) */}
+          <div className='hidden md:block absolute bottom-8 -right-3 w-6 h-6 bg-slate-50 transform rotate-45'></div>
+          {/* Ogon dymka dla wersji mobilnej (skierowany w dół) */}
+          <div className='md:hidden absolute -bottom-3 left-1/2 -translate-x-1/2 w-6 h-6 bg-slate-50 border-r-4 border-b-4 border-slate-200 transform rotate-45'></div>
+        </div>
 
-				{/* Duża postać Syrenki z użyciem next/image */}
-				<div className='w-64 md:w-96 lg:w-[450px] shrink-0 pointer-events-none drop-shadow-[0_20px_20px_rgba(0,0,0,0.5)]'>
-					<Image
-						src='/images/eth-silesia-character.png'
-						alt='ETH Silesia Character'
-						width={1}
-						height={1}
-						layout='responsive'
-						className='w-full h-auto object-contain'
-						priority
-					/>
-				</div>
-			</div>
-		</>
-	);
+        {/* Duża postać Syrenki z użyciem next/image */}
+        <div className='w-64 md:w-96 lg:w-[450px] shrink-0 pointer-events-none drop-shadow-[0_20px_20px_rgba(0,0,0,0.5)]'>
+          <Image
+            src={spriteImage ?? '/images/coin-sprites/1.png'}
+            alt='ETH Silesia Character'
+            width={1}
+            height={1}
+            layout='responsive'
+            className='w-full h-auto object-contain'
+            priority
+          />
+        </div>
+      </div>
+    </>
+  );
 }
