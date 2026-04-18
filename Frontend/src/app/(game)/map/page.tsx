@@ -4,6 +4,7 @@ import { LocationNode } from '@/components/map/LocationNode';
 import { useGameStore } from '@/store/useGameStore';
 import { useEffect, useState } from 'react';
 import Cookies from 'js-cookie';
+import Image from 'next/image';
 
 interface Scenario {
   id: string;
@@ -20,11 +21,11 @@ interface Scenario {
 }
 
 const scenarioCoordinates = [
-  { x: 26, y: 20, image: '/images/bgs/spodek-crop.png', imageOffsetX: '0px', imageOffsetY: '12px', imageWidth: '32vh' },
-  { x: 63, y: 45, image: '/images/bgs/kopalnia-crop.png', imageOffsetX: '-8px', imageOffsetY: '10px', imageWidth: '28vh' },
-  { x: 75, y: 70, image: '/images/bgs/market-crop.png', imageOffsetX: '6px', imageOffsetY: '14px', imageWidth: '36vh' },
-  { x: 40, y: 80, image: '/images/spodek-crop.jpg', imageOffsetX: '0px', imageOffsetY: '12px', imageWidth: '30vh' },
-  { x: 80, y: 20, image: '/images/market-crop.jpg', imageOffsetX: '0px', imageOffsetY: '12px', imageWidth: '30vh' },
+  { x: 27, y: 24, image: '/images/bgs/spodek-crop.png', imageOffsetX: '11%', imageOffsetY: '-275%', imageWidth: '50vh' },
+  { x: 63, y: 25, image: '/images/bgs/kopalnia-crop.png', imageOffsetX: '2%', imageOffsetY: '-285%', imageWidth: '50vh' },
+  { x: 73, y: 65, image: '/images/bgs/market-crop.png', imageOffsetX: '5.5%', imageOffsetY: '-325%', imageWidth: '64vh' },
+  { x: 40, y: 80, image: '/images/spodek-crop.jpg', imageOffsetX: '0%', imageOffsetY: '-315%', imageWidth: '30vh' },
+  { x: 80, y: 20, image: '/images/market-crop.jpg', imageOffsetX: '0%', imageOffsetY: '3%', imageWidth: '30vh' },
 ];
 
 export default function MapPage() {
@@ -58,48 +59,47 @@ export default function MapPage() {
 
   return (
     <div
-      className='w-full h-screen flex items-center justify-center overflow-hidden relative'>
-      <div className='relative bg-[red] w-full h-[100vh] overflow-hidden hide-scrollbar'>
-        <div className='relative w-full h-[100vh] border-white shadow-2xl rounded-xl bg-sky-200 hide-scrollbar'>
-          <div
-            id="main-map"
-            className='relative h-[100vh] w-[100vw] sm:w-full bg-cover bg-no-repeat bg-center'
-            style={{
-              backgroundImage: "url('/images/map.jpg')",
-              backgroundColor: '#86efac',
-            }}>
-            {scenarios.map((scenario, index) => {
-              const isUnlocked = !scenario.is_locked;
+      className='w-full h-screen flex items-center justify-center overflow-x-auto overflow-y-hidden relative'>
+      <div className='relative w-full h-[100vh] overflow-hidden hide-scrollbar'>
+        <div className='relative  w-full h-[100vh] border-white bg-[#95c85f] hide-scrollbar'>
 
-              // Current scenario is the highest ordered unlocked one
-              const isCurrent =
-                isUnlocked &&
-                (index === scenarios.length - 1 || scenarios[index + 1]?.is_locked);
+          <div className='flex items-center justify-center h-[100vh] w-full'>
+            <div id="main-map" className='relative inline-block'>
+              <img src="/images/map.jpg" alt="Mapa" className='block h-[100vh] w-auto' />
 
-              const cfg = scenarioCoordinates[index] || { x: 50, y: 50 };
+              {scenarios.map((scenario, index) => {
+                const isUnlocked = !scenario.is_locked;
 
-              const location = {
-                id: scenario.id,
-                slug: scenario.slug,
-                name: scenario.title,
-                x: cfg.x,
-                y: cfg.y,
-                image: cfg.image,
-                imageOffsetX: cfg.imageOffsetX,
-                imageOffsetY: cfg.imageOffsetY,
-                imageWidth: cfg.imageWidth,
-              };
+                // Current scenario is the highest ordered unlocked one
+                const isCurrent =
+                  isUnlocked &&
+                  (index === scenarios.length - 1 || scenarios[index + 1]?.is_locked);
 
-              return (
-                <LocationNode
+                const cfg = scenarioCoordinates[index] || { x: 50, y: 50 };
 
-                  key={scenario.id}
-                  location={location}
-                  isUnlocked={!scenario.is_locked}
-                  isCurrent={isCurrent}
-                />
-              );
-            })}
+                const location = {
+                  id: scenario.id,
+                  slug: scenario.slug,
+                  name: scenario.title,
+                  x: cfg.x,
+                  y: cfg.y,
+                  image: cfg.image,
+                  imageOffsetX: cfg.imageOffsetX,
+                  imageOffsetY: cfg.imageOffsetY,
+                  imageWidth: cfg.imageWidth,
+                };
+
+                return (
+                  <LocationNode
+                    key={scenario.id}
+                    location={location}
+                    isUnlocked={!scenario.is_locked}
+                    isCurrent={isCurrent}
+                  />
+                );
+              })}
+
+            </div>
           </div>
         </div>
       </div>

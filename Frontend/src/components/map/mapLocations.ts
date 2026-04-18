@@ -7,8 +7,8 @@ export const mapLocations = [
     y: 42,
     requiredLevel: 1,
     image: '/images/spodek-crop.jpg',
-    imageOffsetX: '0px',
-    imageOffsetY: '12px',
+    imageOffsetX: '0%',
+    imageOffsetY: '3%',
     imageWidth: '32vh',
   },
   {
@@ -19,8 +19,8 @@ export const mapLocations = [
     y: 45,
     requiredLevel: 2,
     image: '/images/spodek-crop.jpg',
-    imageOffsetX: '-8px',
-    imageOffsetY: '10px',
+    imageOffsetX: '-2%',
+    imageOffsetY: '2.5%',
     imageWidth: '28vh',
   },
   {
@@ -31,8 +31,8 @@ export const mapLocations = [
     y: 70,
     requiredLevel: 3,
     image: '/images/spodek-crop.jpg',
-    imageOffsetX: '6px',
-    imageOffsetY: '14px',
+    imageOffsetX: '2%',
+    imageOffsetY: '4%',
     imageWidth: '36vh',
   },
 ];

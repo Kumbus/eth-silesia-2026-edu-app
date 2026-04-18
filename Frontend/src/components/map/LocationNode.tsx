@@ -18,7 +18,7 @@ export const LocationNode = ({
 
   const NodeContent = (
     <div
-      className="absolute group transform -translate-x-1/2 -translate-y-1/2"
+      className="absolute group transform -translate-x-1/2 -translate-y-1/2 z-30"
       style={{ left: `${location.x}%`, top: `${location.y}%` }}
       title={location.name}
     >
@@ -32,12 +32,12 @@ export const LocationNode = ({
             transform: `translateX(calc(-50% + ${imgOffsetX}))`,
             width: imgWidth,
           }}
-          className="absolute h-auto max-w-none object-contain rounded transition duration-200 filter brightness-90 group-hover:brightness-125 pointer-events-none"
+          className="absolute h-auto max-w-none object-contain rounded transition duration-200 filter brightness-90 group-hover:brightness-125 pointer-events-none z-0"
         />
       )}
 
       <div
-        className={`${!isUnlocked ? 'bg-gray-400 border-gray-600 opacity-80 cursor-not-allowed' : isCurrent ? 'bg-yellow-400 border-white animate-bounce hover:scale-110 shadow-[0_0_20px_rgba(250,204,21,0.8)] cursor-pointer' : 'bg-red-500 border-white hover:scale-125 hover:bg-red-400 shadow-[0_0_15px_rgba(239,68,68,0.7)] cursor-pointer'} rounded-full border-4 flex items-center justify-center transition-transform duration-200 z-10 w-[8vh] h-[8vh]`}
+        className={`${!isUnlocked ? 'bg-gray-400 border-gray-600 opacity-80 cursor-not-allowed' : isCurrent ? 'bg-yellow-400 border-white animate-bounce hover:scale-110 shadow-[0_0_20px_rgba(250,204,21,0.8)] cursor-pointer' : 'bg-red-500 border-white hover:scale-125 hover:bg-red-400 cursor-pointer'} rounded-full border-4 flex items-center justify-center transition-transform duration-200 z-20 w-[8vh] h-[8vh]`}
       >
         {!isUnlocked && <Lock className="w-3/5 h-3/5 text-gray-700" />}
         {isCurrent && <Play className="w-3/5 h-3/5 text-black ml-1" />}
