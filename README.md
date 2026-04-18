@@ -36,10 +36,10 @@ docker compose up --build
    - Checks whether the database is empty (`SELECT 1 FROM scenarios LIMIT 1`)
    - If empty — runs `seed.py`, which inserts fixture data with fixed UUIDs:
      - 3 learning scenarios with theory slides, quiz questions and task slides
-     - 3 coins (ETH, USDC, DAI)
+     - 4 coins (ETH, USDC, DAI, SOL)
      - 2 badges
-     - 2 dev users + 1 AI agent
-     - Liquidity pools, balances, exchanges, events and agent actions
+     - 2 dev users + 3 AI agents
+     - Eval-aligned liquidity pools, balances, exchanges, events and agent actions
    - If `AGENT_LOOP_ENABLED=true`, starts a background loop that periodically:
      - generates a narrative market event through the configured LLM provider
      - asks each configured agent for a `hold` or `swap` decision

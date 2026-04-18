@@ -106,6 +106,7 @@ CREATE TABLE exchanges (
     to_coin_id   uuid          NOT NULL REFERENCES coins(id),
     from_amount  numeric(28,8) NOT NULL,
     to_amount    numeric(28,8) NOT NULL,
+    slippage     numeric(28,8) NOT NULL DEFAULT 0,
     fee_amount   numeric(28,8) NOT NULL,
     created_at   timestamptz   NOT NULL DEFAULT now(),
     updated_at   timestamptz   NOT NULL DEFAULT now()
