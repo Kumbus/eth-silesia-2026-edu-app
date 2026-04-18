@@ -89,6 +89,10 @@ _LP3 = uuid.UUID("c0000000-0000-0000-0000-000000000003")
 # Dev: Exchanges
 _EX1 = uuid.UUID("d0000000-0000-0000-0000-000000000001")
 _EX2 = uuid.UUID("d0000000-0000-0000-0000-000000000002")
+_EX3 = uuid.UUID("d0000000-0000-0000-0000-000000000003")
+_EX4 = uuid.UUID("d0000000-0000-0000-0000-000000000004")
+_EX5 = uuid.UUID("d0000000-0000-0000-0000-000000000005")
+_EX6 = uuid.UUID("d0000000-0000-0000-0000-000000000006")
 
 # Dev: Agent actions
 _AA1 = uuid.UUID("e0000000-0000-0000-0000-000000000001")
@@ -103,6 +107,10 @@ _T_RISK_ACTION = datetime(2026, 4, 15, 10, 3, tzinfo=UTC)
 _T_TRADE_1 = datetime(2026, 4, 15, 10, 4, tzinfo=UTC)
 _T_BALANCED_ACTION = datetime(2026, 4, 15, 10, 6, tzinfo=UTC)
 _T_TRADE_2 = datetime(2026, 4, 15, 10, 8, tzinfo=UTC)
+_T_TRADE_3 = datetime(2026, 4, 15, 11, 0, tzinfo=UTC)
+_T_TRADE_4 = datetime(2026, 4, 15, 11, 30, tzinfo=UTC)
+_T_TRADE_5 = datetime(2026, 4, 16, 9, 0, tzinfo=UTC)
+_T_TRADE_6 = datetime(2026, 4, 16, 14, 0, tzinfo=UTC)
 
 
 async def seed_if_empty() -> None:
@@ -125,11 +133,25 @@ async def seed_if_empty() -> None:
 
 
 async def _seed_canonical(session: AsyncSession) -> None:
+    # ── Badges ───────────────────────────────────────────────────────────────
+    session.add_all([
+        Badge(id=_B_WALLET_ROOKIE, badge_key="wallet-rookie", name="Portfelowy debiut", content="Przyznawana za wykonanie pierwszej poprawnej transakcji testowej.", xp=50.0,  icon_url="https://example.com/badges/wallet-rookie.png"),
+        Badge(id=_B_DEX_EXPLORER,  badge_key="dex-explorer",  name="Odkrywca DeFi",    content="Przyznawana za ukonczenie scenariusza dotyczacego pul plynnosci i swapow.",   xp=100.0, icon_url="https://example.com/badges/dex-explorer.png"),
+    ])
+
+    # ── Coins ────────────────────────────────────────────────────────────────
+    session.add_all([
+        Coin(id=_C_ETH,  name="Ethereum",       symbol="ETH",  icon_url="https://example.com/coins/eth.png"),
+        Coin(id=_C_USDC, name="USD Coin",        symbol="USDC", icon_url="https://example.com/coins/usdc.png"),
+        Coin(id=_C_DAI,  name="Dai Stablecoin",  symbol="DAI",  icon_url="https://example.com/coins/dai.png"),
+        Coin(id=_C_SOL,  name="Solana",          symbol="SOL",  icon_url="https://example.com/coins/sol.png"),
+    ])
+
     # ── Scenarios ────────────────────────────────────────────────────────────
     session.add_all([
-        Scenario(id=_S_INTRO,     slug="intro",     title="Intro",                    order=1, xp_reward=150.0, token_reward_coin_id=_C_ETH, token_reward_amount=Decimal("0.01")),
+        Scenario(id=_S_INTRO,     slug="intro",     title="Intro",                    order=1, xp_reward=150.0, token_reward_coin_id=_C_ETH, token_reward_amount=Decimal("0.01"), badge_id=_B_WALLET_ROOKIE),
         Scenario(id=_S_TRANSFERS, slug="transfers", title="Transfer i kryptoportfel", order=2, xp_reward=150.0, token_reward_coin_id=_C_ETH, token_reward_amount=Decimal("0.01")),
-        Scenario(id=_S_DEFI,      slug="defi",      title="DeFi",                     order=3, xp_reward=200.0, token_reward_coin_id=_C_ETH, token_reward_amount=Decimal("0.02")),
+        Scenario(id=_S_DEFI,      slug="defi",      title="DeFi",                     order=3, xp_reward=200.0, token_reward_coin_id=_C_ETH, token_reward_amount=Decimal("0.02"), badge_id=_B_DEX_EXPLORER),
     ])
 
     # ── Theory slides ────────────────────────────────────────────────────────
@@ -184,20 +206,6 @@ async def _seed_canonical(session: AsyncSession) -> None:
         TaskSlide(id=_TSK[2], scenario_id=_S_TRANSFERS, title="Przejrzyj historie aktywnosci", content="Sprawdz czy wykonany transfer pojawil sie w historii i czy saldo zostalo poprawnie zaktualizowane.",                    order=2),
         TaskSlide(id=_TSK[3], scenario_id=_S_DEFI,      title="Wyszukaj najlepsza pule",      content="Porownaj pule ETH/USDC oraz ETH/DAI, aby zobaczyc roznice w rezerwach i oplatach.",                                      order=1),
         TaskSlide(id=_TSK[4], scenario_id=_S_DEFI,      title="Wykonaj edukacyjny swap",      content="Zamien czesc stablecoinow na ETH i sprawdz jak zmienia sie wynik przy roznej plynnosci.",                                order=2),
-    ])
-
-    # ── Badges ───────────────────────────────────────────────────────────────
-    session.add_all([
-        Badge(id=_B_WALLET_ROOKIE, badge_key="wallet-rookie", name="Portfelowy debiut", content="Przyznawana za wykonanie pierwszej poprawnej transakcji testowej.", xp=50.0,  icon_url="https://example.com/badges/wallet-rookie.png"),
-        Badge(id=_B_DEX_EXPLORER,  badge_key="dex-explorer",  name="Odkrywca DeFi",    content="Przyznawana za ukonczenie scenariusza dotyczacego pul plynnosci i swapow.",   xp=100.0, icon_url="https://example.com/badges/dex-explorer.png"),
-    ])
-
-    # ── Coins ────────────────────────────────────────────────────────────────
-    session.add_all([
-        Coin(id=_C_ETH,  name="Ethereum",       symbol="ETH",  icon_url="https://example.com/coins/eth.png"),
-        Coin(id=_C_USDC, name="USD Coin",        symbol="USDC", icon_url="https://example.com/coins/usdc.png"),
-        Coin(id=_C_DAI,  name="Dai Stablecoin",  symbol="DAI",  icon_url="https://example.com/coins/dai.png"),
-        Coin(id=_C_SOL,  name="Solana",          symbol="SOL",  icon_url="https://example.com/coins/sol.png"),
     ])
 
 
@@ -276,8 +284,15 @@ async def _seed_dev(session: AsyncSession) -> None:
 
     # ── Exchanges ────────────────────────────────────────────────────────────
     session.add_all([
-        Exchange(id=_EX1, actor_id=_ACT_MARKET_MAKER, from_coin_id=_C_USDC, to_coin_id=_C_ETH,  from_amount=Decimal("500"), to_amount=Decimal("0.18"), slippage=Decimal("0"), fee_amount=Decimal("1.5"), created_at=_T_TRADE_1, updated_at=_T_TRADE_1),
-        Exchange(id=_EX2, actor_id=_ACT_MARKET_MAKER, from_coin_id=_C_SOL,  to_coin_id=_C_USDC, from_amount=Decimal("5"),   to_amount=Decimal("735"),  slippage=Decimal("0"), fee_amount=Decimal("2.2"), created_at=_T_TRADE_2, updated_at=_T_TRADE_2),
+        # Market-maker seeding trades
+        Exchange(id=_EX1, actor_id=_ACT_MARKET_MAKER, from_coin_id=_C_USDC, to_coin_id=_C_ETH,  from_amount=Decimal("500"), to_amount=Decimal("0.18"),  slippage=Decimal("0"), fee_amount=Decimal("1.5"),  xp_gained=0.0, created_at=_T_TRADE_1, updated_at=_T_TRADE_1),
+        Exchange(id=_EX2, actor_id=_ACT_MARKET_MAKER, from_coin_id=_C_SOL,  to_coin_id=_C_USDC, from_amount=Decimal("5"),   to_amount=Decimal("735"),   slippage=Decimal("0"), fee_amount=Decimal("2.2"),  xp_gained=0.0, created_at=_T_TRADE_2, updated_at=_T_TRADE_2),
+        # Alicja's trade history
+        Exchange(id=_EX3, actor_id=_ACT1, from_coin_id=_C_USDC, to_coin_id=_C_ETH,  from_amount=Decimal("300"), to_amount=Decimal("0.1"),   slippage=Decimal("0.000001"), fee_amount=Decimal("0.9"),  xp_gained=10.0, created_at=_T_TRADE_3, updated_at=_T_TRADE_3),
+        Exchange(id=_EX4, actor_id=_ACT1, from_coin_id=_C_ETH,  to_coin_id=_C_USDC, from_amount=Decimal("0.05"), to_amount=Decimal("149.5"), slippage=Decimal("0.000001"), fee_amount=Decimal("0.45"), xp_gained=10.0, created_at=_T_TRADE_4, updated_at=_T_TRADE_4),
+        # Bartek's trade history
+        Exchange(id=_EX5, actor_id=_ACT2, from_coin_id=_C_USDC, to_coin_id=_C_SOL,  from_amount=Decimal("50"),  to_amount=Decimal("0.33"),  slippage=Decimal("0.000001"), fee_amount=Decimal("0.15"), xp_gained=10.0, created_at=_T_TRADE_5, updated_at=_T_TRADE_5),
+        Exchange(id=_EX6, actor_id=_ACT2, from_coin_id=_C_SOL,  to_coin_id=_C_USDC, from_amount=Decimal("0.2"), to_amount=Decimal("29.9"),  slippage=Decimal("0.000001"), fee_amount=Decimal("0.09"), xp_gained=10.0, created_at=_T_TRADE_6, updated_at=_T_TRADE_6),
     ])
 
     # ── Events ───────────────────────────────────────────────────────────────

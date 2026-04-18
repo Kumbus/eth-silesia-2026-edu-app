@@ -40,6 +40,7 @@ class BalanceItem(BaseModel):
     symbol: str
     name: str
     amount: Decimal
+    usd_value: Decimal | None = None
 
     model_config = {"from_attributes": True}
 
@@ -77,3 +78,7 @@ class TransferOut(BaseModel):
     coin: CoinRef
     amount: Decimal
     to_wallet_address: str
+
+
+class BalanceTotalOut(BaseModel):
+    total_usd: Decimal

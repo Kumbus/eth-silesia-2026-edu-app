@@ -192,14 +192,15 @@ class ScenarioService:
             xp_gained = scenario.xp_reward
             user.xp += xp_gained
 
-            # Award "first_task" badge if it exists
-            first_task_badge = await self._badge_repo.get_by_key("first_task")
-            if first_task_badge:
-                already_has = await self._badge_repo.user_has_badge(user.id, first_task_badge.id)
-                if not already_has:
-                    await self._badge_repo.award_badge(user.id, first_task_badge.id)
-                    badges_earned.append(first_task_badge.badge_key)
-                    user.xp += first_task_badge.xp
+            # Award the scenario's associated badge if it exists
+            if scenario.badge_id:
+                scenario_badge = await self._badge_repo.get_by_id(scenario.badge_id)
+                if scenario_badge:
+                    already_has = await self._badge_repo.user_has_badge(user.id, scenario_badge.id)
+                    if not already_has:
+                        await self._badge_repo.award_badge(user.id, scenario_badge.id)
+                        badges_earned.append(scenario_badge.badge_key)
+                        user.xp += scenario_badge.xp
 
             user.level = xp_to_level(user.xp)
 
