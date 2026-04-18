@@ -81,6 +81,7 @@ _B_TX_500             = uuid.UUID("30000000-0000-0000-0000-000000000045")
 # Badges - Special Tasks
 _B_ALL_COINS          = uuid.UUID("30000000-0000-0000-0000-000000000050")
 _B_QUIZ_ZERO          = uuid.UUID("30000000-0000-0000-0000-000000000051")
+_B_SEASON_CHAMPION    = uuid.UUID("30000000-0000-0000-0000-000000000060")
 
 # Theory slides
 _TS = [uuid.UUID(f"40000000-0000-0000-0000-{i:012d}") for i in range(1, 13)]
@@ -223,8 +224,9 @@ async def _seed_canonical(session: AsyncSession) -> None:
         Badge(id=_B_TX_500, badge_key="tx500", name="High Frequency Trader", content="Pół tysiąca operacji na liczniku. Przyznaj się, podpiąłeś pod portfel jakiegoś bota transakcyjnego?", xp=0.0, icon_url="/badges/-e-tx500.png"),
 
         # Special Tasks
-        Badge(id=_B_ALL_COINS, badge_key="all-coins", name="Dywersyfikacja Absolutna", content="Gotta catch 'em all! Posiadasz w portfelu każdy token dostępny w grze. Jesteś przygotowany na każdy scenariusz rynkowy.", xp=0.0, icon_url="/badges/-e-allcoins.png"),
-        Badge(id=_B_QUIZ_ZERO, badge_key="quiz-zero", name="Not Financial Advice (NFA)", content="Zero punktów? Twój mózg właśnie przeszedł twardy widlec (hard fork). Zrób własny research (DYOR) i spróbuj jeszcze raz!", xp=0.0, icon_url="/badges/-e-0quiz.png"),
+        Badge(id=_B_ALL_COINS,       badge_key="all-coins",       name="Dywersyfikacja Absolutna", content="Gotta catch 'em all! Posiadasz w portfelu każdy token dostępny w grze. Jesteś przygotowany na każdy scenariusz rynkowy.", xp=0.0, icon_url="/badges/-e-allcoins.png"),
+        Badge(id=_B_QUIZ_ZERO,       badge_key="quiz-zero",       name="Not Financial Advice (NFA)", content="Zero punktów? Twój mózg właśnie przeszedł twardy widlec (hard fork). Zrób własny research (DYOR) i spróbuj jeszcze raz!", xp=0.0, icon_url="/badges/-e-0quiz.png"),
+        Badge(id=_B_SEASON_CHAMPION, badge_key="season-champion", name="Season Champion", content="Wygrałeś sezon! Twoja strategia okazała się najlepsza spośród wszystkich graczy.", xp=500.0, icon_url="/badges/-e-season-champion.png"),
     ])
 
     # ── Coins ────────────────────────────────────────────────────────────────
