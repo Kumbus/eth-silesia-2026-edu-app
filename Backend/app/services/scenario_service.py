@@ -18,6 +18,7 @@ from app.schemas.scenario import (
 
 if TYPE_CHECKING:
     from app.services.market_service import MarketService
+    from app.services.badge_service import BadgeService
 
 _QUIZ_PASS_THRESHOLD = 60.0  # percent
 
@@ -28,10 +29,12 @@ class ScenarioService:
         scenario_repo: ScenarioRepository,
         badge_repo: BadgeRepository,
         market_service: "MarketService | None" = None,
+        badge_service: "BadgeService | None" = None,
     ) -> None:
         self._scenario_repo = scenario_repo
         self._badge_repo = badge_repo
         self._market_service = market_service
+        self._badge_service = badge_service
 
     async def list_scenarios(self, user_id: uuid.UUID) -> list[ScenarioListItem]:
         scenarios = await self._scenario_repo.get_all_ordered()
@@ -145,6 +148,12 @@ class ScenarioService:
         state.best_quiz_score = max(state.best_quiz_score, score)
         await self._scenario_repo.upsert_user_state(state)
 
+        # Trigger milestone checks (e.g., XP milestones, Quiz Zero)
+        if self._badge_service:
+            user = await self._scenario_repo.db.get(User, user_id)
+            if user:
+                await self._badge_service.trigger_milestones_check(user, quiz_score=score)
+
         return QuizSubmitResult(
             score=score,
             passed=passed,
@@ -210,6 +219,10 @@ class ScenarioService:
                 )
 
         await self._scenario_repo.upsert_user_state(state)
+
+        # Trigger milestone checks (XP milestones etc.)
+        if self._badge_service:
+            await self._badge_service.trigger_milestones_check(user)
 
         return TaskCompleteResult(
             message="Task completed",
