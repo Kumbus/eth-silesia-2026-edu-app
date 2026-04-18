@@ -1,5 +1,6 @@
 import uuid
 from collections import deque
+from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy import select
@@ -20,6 +21,35 @@ from app.repositories.user_repository import UserRepository
 from app.schemas.market import BalanceItem, CoinOut, CoinRef, ExchangeOut, LiquidityPoolOut, SwapRequest, TransferOut, TransferRequest
 
 _TRADE_XP_REWARD = 10.0
+
+
+def _build_price_map(pools: list) -> dict:
+    """Compute USD (USDC) price for each coin using pool reserves.
+    Returns a dict mapping coin_id → Decimal price in USDC.
+    USDC itself is always 1.0; other coins are priced via direct USDC pools.
+    """
+    price_map: dict = {}
+    usdc_id = None
+
+    # First pass: identify USDC id
+    for pool in pools:
+        if pool.coin_b.symbol.upper() == "USDC":
+            usdc_id = pool.coin_b_id
+        elif pool.coin_a.symbol.upper() == "USDC":
+            usdc_id = pool.coin_a_id
+        if usdc_id:
+            break
+
+    if usdc_id:
+        price_map[usdc_id] = Decimal("1")
+
+    for pool in pools:
+        if pool.coin_b_id == usdc_id and pool.reserve_a > 0:
+            price_map[pool.coin_a_id] = pool.reserve_b / pool.reserve_a
+        elif pool.coin_a_id == usdc_id and pool.reserve_b > 0:
+            price_map[pool.coin_b_id] = pool.reserve_a / pool.reserve_b
+
+    return price_map
 
 
 def _amm_out(
@@ -169,16 +199,27 @@ class MarketService:
         if not user.actor_id:
             return []
         balances = await self._actor_repo.get_all_balances(user.actor_id)
+        pools = await self._pool_repo.get_all_with_coins()
+        price_map = _build_price_map(pools)
         return [
             BalanceItem(
                 coin_id=b.coin_id,
                 symbol=b.coin.symbol,
                 name=b.coin.name,
                 amount=b.amount,
+                usd_value=(b.amount * price_map[b.coin_id]).quantize(Decimal("0.01")) if b.coin_id in price_map else None,
             )
             for b in balances
             if b.amount > 0
         ]
+
+    async def get_user_balance_usd_total(self, user: User) -> Decimal:
+        """Returns the total portfolio value in USD across all coins."""
+        balance_items = await self.get_user_balance(user)
+        return sum(
+            (item.usd_value for item in balance_items if item.usd_value is not None),
+            Decimal("0"),
+        )
 
     async def swap(self, user: User, request: SwapRequest) -> ExchangeOut:
         if not user.actor_id:
@@ -263,6 +304,7 @@ class MarketService:
             to_amount=amount_out,
             slippage=slippage,
             fee_amount=total_fee,
+            xp_gained=0.0,
         )
         exchange = await self._exchange_repo.create_exchange(exchange)
 
@@ -272,7 +314,7 @@ class MarketService:
             xp_gained = _TRADE_XP_REWARD
             reward_user.xp += xp_gained
 
-            first_trade_badge = await self._badge_repo.get_by_key("first_trade")
+            first_trade_badge = await self._badge_repo.get_by_key("wallet-rookie")
             if first_trade_badge:
                 already_has = await self._badge_repo.user_has_badge(
                     reward_user.id, first_trade_badge.id
@@ -283,6 +325,7 @@ class MarketService:
                     xp_gained += first_trade_badge.xp
 
             reward_user.level = xp_to_level(reward_user.xp)
+            exchange.xp_gained = xp_gained
         await self._actor_repo.db.flush()
 
         return ExchangeOut(
@@ -298,11 +341,11 @@ class MarketService:
             route=route_coins,
         )
 
-    async def get_exchange_history(self, user: User, page: int, page_size: int) -> list[ExchangeOut]:
+    async def get_exchange_history(self, user: User, page: int, page_size: int, since: datetime | None = None) -> list[ExchangeOut]:
         if not user.actor_id:
             return []
         offset = (page - 1) * page_size
-        exchanges = await self._exchange_repo.get_by_actor(user.actor_id, offset=offset, limit=page_size)
+        exchanges = await self._exchange_repo.get_by_actor(user.actor_id, offset=offset, limit=page_size, since=since)
         return [
             ExchangeOut(
                 id=ex.id,
@@ -312,6 +355,7 @@ class MarketService:
                 to_amount=ex.to_amount,
                 slippage=ex.slippage,
                 fee_amount=ex.fee_amount,
+                xp_gained=ex.xp_gained,
                 created_at=ex.created_at,
             )
             for ex in exchanges

@@ -49,15 +49,14 @@ export default function GlobalGameUI() {
 				}
 			}
 
-			// 2. Synchronizuj USDC balance
-			const balRes = (await fetchApi('/api/users/me/balance')) as Response;
-			if (balRes.ok) {
-				const balData = await balRes.json();
-				if (Array.isArray(balData)) {
-					const usdcBal = balData.find((b: any) => b.symbol === 'USDC');
-					const amount = usdcBal ? parseFloat(usdcBal.amount) : 0;
-					if (!isNaN(amount)) {
-						setUserData({ balance: amount });
+			// 2. Synchronizuj łączną wartość USD (Net Worth)
+			const usdTotalRes = (await fetchApi('/api/users/me/balance/usd-total')) as Response;
+			if (usdTotalRes.ok) {
+				const usdData = await usdTotalRes.json();
+				if (usdData.total_usd !== undefined) {
+					const totalAmount = parseFloat(usdData.total_usd);
+					if (!isNaN(totalAmount)) {
+						setUserData({ balance: totalAmount });
 					}
 				}
 			}
@@ -172,7 +171,7 @@ export default function GlobalGameUI() {
 										<Star size={14} className='fill-amber-500' /> {xp} XP
 									</span>
 									<span className='flex items-center gap-1 text-sm font-bold text-slate-700'>
-										<Coins size={14} className='text-emerald-500' /> {balance.toLocaleString()} USDC
+										<Coins size={14} className='text-emerald-500' /> ${balance.toLocaleString()}
 									</span>
 								</div>
 							</div>

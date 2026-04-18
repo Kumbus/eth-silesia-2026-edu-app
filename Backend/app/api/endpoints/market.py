@@ -1,7 +1,9 @@
+from datetime import datetime
+
 from fastapi import APIRouter, Query
 
 from app.api.deps import CurrentUserDep, MarketServiceDep
-from app.schemas.market import BalanceItem, CoinOut, ExchangeOut, LiquidityPoolOut, SwapRequest, TransferOut, TransferRequest
+from app.schemas.market import BalanceItem, BalanceTotalOut, CoinOut, ExchangeOut, LiquidityPoolOut, SwapRequest, TransferOut, TransferRequest
 
 router = APIRouter(tags=["market"])
 
@@ -37,8 +39,9 @@ async def exchange_history(
     service: MarketServiceDep,
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
+    since: datetime | None = Query(default=None, description="Return only trades after this UTC datetime (ISO 8601)"),
 ) -> list[ExchangeOut]:
-    return await service.get_exchange_history(current_user, page, page_size)
+    return await service.get_exchange_history(current_user, page, page_size, since=since)
 
 
 @router.get("/exchange/history/all", response_model=list[ExchangeOut], summary="Get global trade history (all users)")

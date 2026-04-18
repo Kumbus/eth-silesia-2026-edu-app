@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy import select, tuple_
@@ -152,9 +153,9 @@ class ExchangeRepository(BaseRepository[Exchange]):
         super().__init__(Exchange, db)
 
     async def get_by_actor(
-        self, actor_id: uuid.UUID, offset: int = 0, limit: int = 20
+        self, actor_id: uuid.UUID, offset: int = 0, limit: int = 20, since: datetime | None = None
     ) -> list[Exchange]:
-        result = await self.db.execute(
+        stmt = (
             select(Exchange)
             .where(Exchange.actor_id == actor_id)
             .options(
@@ -165,6 +166,9 @@ class ExchangeRepository(BaseRepository[Exchange]):
             .offset(offset)
             .limit(limit)
         )
+        if since is not None:
+            stmt = stmt.where(Exchange.created_at >= since)
+        result = await self.db.execute(stmt)
         return list(result.scalars().all())
 
     async def create_exchange(self, exchange: Exchange) -> Exchange:

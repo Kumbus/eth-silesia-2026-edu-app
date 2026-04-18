@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from decimal import Decimal
 
-from sqlalchemy import ForeignKey, Numeric, String
+from sqlalchemy import Float, ForeignKey, Numeric, String
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -69,6 +69,7 @@ class Exchange(UUIDPrimaryKey, TimestampMixin, Base):
     to_amount: Mapped[Decimal] = mapped_column(Numeric(28, 8), nullable=False)
     slippage: Mapped[Decimal] = mapped_column(Numeric(28, 8), nullable=False, default=Decimal("0"))
     fee_amount: Mapped[Decimal] = mapped_column(Numeric(28, 8), nullable=False)
+    xp_gained: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
 
     actor: Mapped[Actor] = relationship("Actor", back_populates="exchanges")
     from_coin: Mapped[Coin] = relationship("Coin", foreign_keys=[from_coin_id])  # type: ignore[name-defined]

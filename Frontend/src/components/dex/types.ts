@@ -45,11 +45,22 @@ export const REAL_MIN_IN_MS = 60 * 1000;
 export const STABLES = ['USDC', 'USDT', 'DAI'];
 
 export function buildCandles(trades: TradeRecord[], coinSymbol: string, coins: Coin[]): Candle[] {
+	const bucketSize = 60 * 1000; // 1 minuta
+	const now = Math.floor(Date.now() / bucketSize) * bucketSize;
+	const startTime = now - 59 * bucketSize; // 60 minut wstecz (włącznie z aktualną)
+
+	// Pobierz aktualną cenę monety jako punkt odniesienia (fallback)
+	const coin = coins.find(c => c.symbol === coinSymbol);
+	const initialPrice = coin && coin.price ? Number(coin.price) : 1;
+
 	if (coinSymbol === 'USDC') {
-		const now = Date.now();
-		return [{ time: now, o: 1, h: 1, l: 1, c: 1 }];
+		return Array.from({ length: 60 }).map((_, i) => ({
+			time: startTime + i * bucketSize,
+			o: 1, h: 1, l: 1, c: 1
+		}));
 	}
 
+	// 1. Przetwórz wszystkie transakcje na punkty cenowe w USD
 	const points: { time: number; price: number }[] = trades
 		.map(t => {
 			const fromAm = Math.abs(parseFloat(t.from_amount));
@@ -66,7 +77,6 @@ export function buildCandles(trades: TradeRecord[], coinSymbol: string, coins: C
 				priceInCounterToken = fromAm / toAm;
 				counterTokenSymbol = t.from_coin.symbol;
 			}
-
 			if (priceInCounterToken === null || !counterTokenSymbol) return null;
 
 			let normalizedPrice = priceInCounterToken;
@@ -76,32 +86,54 @@ export function buildCandles(trades: TradeRecord[], coinSymbol: string, coins: C
 					normalizedPrice = priceInCounterToken * Number(counterCoin.price);
 				}
 			}
-
 			return { time: new Date(t.created_at).getTime(), price: normalizedPrice };
 		})
-		.filter((v): v is { time: number; price: number } => v !== null)
-		.sort((a, b) => a.time - b.time);
+		.filter((v): v is { time: number; price: number } => v !== null && v.time >= startTime - bucketSize); // Bierzemy trochę więcej danych do inita
 
-	if (points.length === 0) return [];
-
-	const bucketSize = 60 * 1000; 
+	// 2. Grupuj punkty w kubełki minutowe
 	const buckets = new Map<number, number[]>();
-	for (const p of points) {
-		const bucket = Math.floor(p.time / bucketSize) * bucketSize;
-		if (!buckets.has(bucket)) buckets.set(bucket, []);
-		buckets.get(bucket)!.push(p.price);
+	points.forEach(p => {
+		const bucketTime = Math.floor(p.time / bucketSize) * bucketSize;
+		if (!buckets.has(bucketTime)) buckets.set(bucketTime, []);
+		buckets.get(bucketTime)!.push(p.price);
+	});
+
+	// 3. Generuj 60 świec, wypełniając luki poprzednią ceną
+	const candles: Candle[] = [];
+	let lastClose = initialPrice;
+
+	// Znajdź pierwszą dostępną cenę przed oknem czasowym dla lepszego startu
+	const preWindowPoints = points.filter(p => p.time < startTime).sort((a,b) => b.time - a.time);
+	if (preWindowPoints.length > 0) {
+		lastClose = preWindowPoints[0].price;
 	}
 
-	const candles: Candle[] = Array.from(buckets.entries())
-		.sort(([a], [b]) => a - b)
-		.slice(-40)
-		.map(([time, prices]) => ({
-			time,
-			o: prices[0],
-			h: Math.max(...prices),
-			l: Math.min(...prices),
-			c: prices[prices.length - 1],
-		}));
+	for (let i = 0; i < 60; i++) {
+		const time = startTime + i * bucketSize;
+		const prices = buckets.get(time);
+
+		if (prices && prices.length > 0) {
+			const open = prices[0];
+			const close = prices[prices.length - 1];
+			candles.push({
+				time,
+				o: open,
+				h: Math.max(...prices),
+				l: Math.min(...prices),
+				c: close
+			});
+			lastClose = close;
+		} else {
+			// Brak transakcji w tej minucie - rysujemy "płaską" świecę o cenie z poprzedniej minuty
+			candles.push({
+				time,
+				o: lastClose,
+				h: lastClose,
+				l: lastClose,
+				c: lastClose
+			});
+		}
+	}
 
 	return candles;
 }
