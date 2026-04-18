@@ -1,16 +1,15 @@
 'use client';
 
-import { useState } from 'react';
-import {
-	Send,
-	ArrowDownToLine,
-	ArrowRightLeft,
-	CreditCard,
-	ChevronLeft,
-	CheckCircle2,
-} from 'lucide-react';
 import { useSmartphoneStore } from '@/store/useSmartphoneStore';
 import { useUserStore } from '@/store/useUserStore';
+import {
+	ArrowDownToLine,
+	ArrowRightLeft,
+	ChevronLeft,
+	Send
+} from 'lucide-react';
+import { useEffect, useState } from 'react';
+import Cookies from 'js-cookie';
 
 export default function WalletApp() {
 	// Lokalne zarządzanie widokiem wewnątrz aplikacji
@@ -20,20 +19,45 @@ export default function WalletApp() {
 	// Akcja wywoływana, gdy zadanie zostaje ukończone
 	const { completeTask } = useSmartphoneStore();
 
-	const { balance, modifyBalance, addXp } = useUserStore();
+	const { balance, modifyBalance } = useUserStore();
 
 	const SEND_AMOUNT = 0.01;
+
+	useEffect(() => {
+		const fetchBalance = async () => {
+			try {
+				const token = Cookies.get('access_token');
+				const res = await fetch('http://localhost:8000/api/users/me/balance', {
+					headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+				});
+				if (res.ok) {
+					const data = await res.json();
+					if (Array.isArray(data) && data.length > 0) {
+						// Parsujemy potężnego stringa na liczbę
+						const fetchedBalance = parseFloat(data[0].amount);
+						
+						// Używamy modifyBalance tak, by docelowy balans wynosił dokładnie tyle, co z serwera.
+						// modifyBalance kalkuluje (state.balance + amount), dlatego przekazujemy różnicę:
+						if (!isNaN(fetchedBalance)) {
+							const difference = fetchedBalance - balance;
+							if (difference !== 0) {
+								modifyBalance(difference);
+							}
+						}
+					}
+				}
+			} catch (e) {
+				console.error('Błąd pobierania salda z serwera:', e);
+			}
+		};
+
+		fetchBalance();
+	// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
 
 	const handleSend = () => {
 		// Sprawdzamy czy adres jest długi i czy gracz ma wystarczająco środków
 		if (addressInput.length > 5 && balance >= SEND_AMOUNT) {
-			// 1. Odejmujemy środki z wirtualnego konta
-			modifyBalance(-SEND_AMOUNT);
-
-			// 2. Dodajemy nagrodę za wykonanie zadania (np. 50 XP)
-			addXp(50);
-
-			// 3. Zamykamy zadanie z sukcesem
 			completeTask();
 		}
 	};

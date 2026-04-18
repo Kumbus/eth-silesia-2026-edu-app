@@ -12,15 +12,92 @@ import { useEffect, useState } from 'react';
 export default function GlobalGameUI() {
 	const router = useRouter();
 	const { togglePhone } = useSmartphoneStore();
-	const { xp, balance, level, username, isLoggedIn, logout } = useUserStore();
+	const { xp, balance, level, username, isLoggedIn, logout, setUserData } = useUserStore();
 
 	const [mounted, setMounted] = useState(false);
-	useEffect(() => setMounted(true), []);
+
+	useEffect(() => {
+		setMounted(true);
+		
+		const fetchUserDataAndBalance = async () => {
+			if (!isLoggedIn) return;
+			try {
+				const Cookies = (await import('js-cookie')).default;
+				const token = Cookies.get('access_token');
+				const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
+
+				// Synchronizuj profil usera (xp, level itp.)
+				try {
+					const userRes = await fetch('http://localhost:8000/api/users/me', { headers });
+					if (userRes.ok) {
+						const userData = await userRes.json();
+						const updatePayload: any = {};
+						if (userData.xp !== undefined) updatePayload.xp = userData.xp;
+						if (userData.level !== undefined) updatePayload.level = userData.level;
+						if (userData.username) updatePayload.username = userData.username;
+						if (Object.keys(updatePayload).length > 0) {
+							setUserData(updatePayload);
+						}
+					}
+				} catch (e) {
+					console.error('Błąd pobierania /api/users/me', e);
+				}
+
+				// Synchronizuj dokładny stan portfela tak jak w CryptoWallet
+				try {
+					const balRes = await fetch('http://localhost:8000/api/users/me/balance', { headers });
+					if (balRes.ok) {
+						const balData = await balRes.json();
+						if (Array.isArray(balData) && balData.length > 0) {
+							const fetchedBalance = parseFloat(balData[0].amount);
+							if (!isNaN(fetchedBalance)) {
+								setUserData({ balance: fetchedBalance });
+							}
+						}
+					}
+				} catch (e) {
+					console.error('Błąd pobierania /api/users/me/balance', e);
+				}
+			} catch (e) {
+				console.error('Błąd inicjalizowania auth', e);
+			}
+		};
+
+		fetchUserDataAndBalance();
+	// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [isLoggedIn]);
+
+	useEffect(() => {
+		if (!isLoggedIn) return;
+		
+		const refreshSession = async () => {
+			try {
+				const res = await fetch('http://localhost:8000/api/auth/refresh', {
+					method: 'POST',
+					credentials: 'include',
+				});
+				if (res.ok) {
+					const data = await res.json();
+					if (data.access_token) {
+						const Cookies = (await import('js-cookie')).default;
+						Cookies.set('access_token', data.access_token, { expires: 7 });
+					}
+				}
+			} catch (e) {
+				console.error('Błąd odświeżania sesji:', e);
+			}
+		};
+
+		// Odświeżaj token co 10 minut
+		const interval = setInterval(refreshSession, 10 * 60 * 1000);
+		
+		return () => clearInterval(interval);
+	}, [isLoggedIn]);
+
 	if (!mounted) return null;
 
 	const handleLogout = () => {
 		logout();
-
 		router.replace('/login');
 	};
 

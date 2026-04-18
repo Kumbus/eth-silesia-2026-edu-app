@@ -13,12 +13,13 @@ interface UserState {
 	level: number; // Aktualny poziom (odblokowuje lokacje na mapie)
 
 	// --- AKCJE (Funkcje modyfikujące stan) ---
-	login: (username: string) => void;
+	login: (username: string, token: string, xp: number, level: number) => void;
 	logout: () => void;
 	addXp: (amount: number) => void;
 	modifyBalance: (amount: number) => void; // Może być na plus lub na minus
 	levelUp: () => void;
 	resetUser: () => void; // Do testów/resetu gry
+	setUserData: (data: Partial<UserState>) => void;
 }
 
 export const useUserStore = create<UserState>()(
@@ -30,21 +31,20 @@ export const useUserStore = create<UserState>()(
 			xp: 0,
 			level: 1,
 
-			login: (username) => {
-				Cookies.set('auth_token', 'zalogowany', { expires: 7 });
-				set({ isLoggedIn: true, username });
+			login: (username, token, xp, level) => {
+				Cookies.set('access_token', token, { expires: 7 });
+				set({ isLoggedIn: true, username, xp, level });
 			},
 
 			logout: () => {
-				Cookies.remove('auth_token');
+				Cookies.remove('access_token');
 				set({ isLoggedIn: false, username: null });
 			},
 
 			addXp: (amount) =>
 				set((state) => {
 					const newXp = state.xp + amount;
-					const newLevel = Math.floor(newXp / 100) + 1;
-					return { xp: newXp, level: newLevel };
+					return { xp: newXp };
 				}),
 
 			modifyBalance: (amount) =>
@@ -62,6 +62,7 @@ export const useUserStore = create<UserState>()(
 					xp: 0,
 					level: 1,
 				}),
+			setUserData: (data) => set((state) => ({ ...state, ...data })),
 		}),
 		{
 			name: 'eth-silesia-user-storage',

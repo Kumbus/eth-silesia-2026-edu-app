@@ -6,7 +6,7 @@ const publicRoutes = ['/login', '/register', '/'];
 export function middleware(request: NextRequest) {
 	const { pathname } = request.nextUrl;
 
-	const hasAuthToken = request.cookies.has('auth_token');
+	const hasAuthToken = request.cookies.has('access_token');
 
 	const isPublicRoute = publicRoutes.includes(pathname);
 

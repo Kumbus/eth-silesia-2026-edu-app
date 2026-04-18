@@ -14,14 +14,14 @@ export default function CharacterDialog() {
 			{/* ZACIENIONE TŁO (Backdrop) */}
 			{/* Dodano: bg-slate-900/70 (ciemne tło z 70% opacity), backdrop-blur-sm (delikatne rozmycie gry pod spodem) */}
 			<div
-				className='fixed inset-0 bg-slate-900/30 z-[90] cursor-pointer animate-in fade-in duration-300'
+				className='fixed inset-0 bg-slate-900/30 z-[9998] cursor-pointer animate-in fade-in duration-300'
 				onClick={advanceDialog}
 				title='Kliknij, aby kontynuować'
 			/>
 
 			{/* Kontener na postać i dialog */}
 			{/* Zmieniono pozycjonowanie na flex-row, aby duża postać i dymek ładnie obok siebie leżały */}
-			<div className='fixed bottom-0 right-0 p-4 md:p-12 z-[100] pointer-events-none flex flex-col md:flex-row items-end justify-center md:justify-end gap-6 animate-in slide-in-from-bottom-12 fade-in duration-500 max-w-7xl mx-auto'>
+			<div className='fixed bottom-0 right-0 p-4 md:p-12 z-[9999] pointer-events-none flex flex-col md:flex-row items-end justify-center md:justify-end gap-6 animate-in slide-in-from-bottom-12 fade-in duration-500 max-w-7xl mx-auto'>
 				{/* Dymek dialogowy */}
 				<div className='w-full md:w-[500px] bg-slate-50 p-6 md:p-8 rounded-3xl border-4 border-slate-200 shadow-2xl relative pointer-events-auto mb-4 md:mb-12'>
 					<h3 className='font-extrabold text-blue-600 mb-2 text-sm uppercase tracking-wider'>
