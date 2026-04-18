@@ -1,16 +1,16 @@
-'use client';
+"use client";
 
-import { use, useEffect, useState } from 'react';
-import Link from 'next/link';
-import { Smartphone, CheckCircle2, Award, Copy, Check } from 'lucide-react';
-import { useSmartphoneStore } from '@/store/useSmartphoneStore';
-import { useGameStore } from '@/store/useGameStore';
-import { useDialogStore } from '@/store/useDialogStore';
-import { useUserStore } from '@/store/useUserStore';
-import Cookies from 'js-cookie';
-import { Button } from '@/components/ui/Button';
-import LocationBackground from '@/components/shared/LocationBackground';
-import Modal from '@/components/ui/Modal';
+import Cookies from "js-cookie";
+import { Check, CheckCircle2, Copy } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { use, useEffect, useRef, useState } from "react";
+import LocationBackground from "@/components/shared/LocationBackground";
+import Modal from "@/components/ui/Modal";
+import { useDialogStore } from "@/store/useDialogStore";
+import { useGameStore } from "@/store/useGameStore";
+import { useSmartphoneStore } from "@/store/useSmartphoneStore";
+import { useUserStore } from "@/store/useUserStore";
 
 interface TaskPageProps {
   params: Promise<{ id: string }>;
@@ -18,7 +18,8 @@ interface TaskPageProps {
 
 export default function TaskPage({ params }: TaskPageProps) {
   const { id } = use(params);
-  const { taskCompleted, togglePhone, resetTask, setScenarioId } = useSmartphoneStore();
+  const { taskCompleted, togglePhone, resetTask, setScenarioId } =
+    useSmartphoneStore();
   const slug = id;
   const { showDialog } = useDialogStore();
   const { unlockNextLevel, markModuleAsCompleted } = useGameStore();
@@ -27,9 +28,11 @@ export default function TaskPage({ params }: TaskPageProps) {
   const [alreadyPassed, setAlreadyPassed] = useState(false);
   const [scenarioOrder, setScenarioOrder] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
+  const completionSyncedRef = useRef(false);
+  const completionDialogShownRef = useRef(false);
 
   // Demo address to copy for the transfer task
-  const DEMO_ADDRESS = '0x742d35Cc6634C0532925a3b8D4C9C2F4e9b7e3F1';
+  const DEMO_ADDRESS = "0x742d35Cc6634C0532925a3b8D4C9C2F4e9b7e3F1";
 
   useEffect(() => {
     // Clear taskCompleted when leaving this screen back to the map
@@ -39,82 +42,104 @@ export default function TaskPage({ params }: TaskPageProps) {
   useEffect(() => {
     const checkProgress = async () => {
       try {
-        const token = Cookies.get('access_token');
-        const scenarioRes = await fetch(`http://localhost:8000/api/scenarios/${id}`, {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-        });
+        const token = Cookies.get("access_token");
+        const scenarioRes = await fetch(
+          `http://localhost:8000/api/scenarios/${id}`,
+          {
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+          },
+        );
         if (scenarioRes.ok) {
           const scenarioData = await scenarioRes.json();
-          if (scenarioData.progress && scenarioData.progress.task_passed) {
+          if (scenarioData.progress?.task_passed) {
             setAlreadyPassed(true);
           }
           if (scenarioData.order !== undefined) {
             setScenarioOrder(scenarioData.order);
           }
         }
-      } catch (e) { }
+      } catch {}
     };
     checkProgress();
   }, [id]);
 
   useEffect(() => {
-    if (taskCompleted) {
-      const finishScenarioTask = async () => {
-        try {
-          const token = Cookies.get('access_token');
-          const res = await fetch(`http://localhost:8000/api/scenarios/${id}/task/complete`, {
-            method: 'POST',
-            headers: token ? { Authorization: `Bearer ${token}` } : {},
-          });
-
-          if (res.ok) {
-            const data = await res.json();
-            if (data.xp_gained) {
-              addXp(data.xp_gained);
-            }
-          }
-        } catch (e) {
-          console.error('Error while finishing task', e);
-        }
-
-        markModuleAsCompleted(id);
-        unlockNextLevel();
-
-        // For module 3 (DEX), SmartphoneModal displays its own richer dialog.
-        // Avoid showing two dialogs at once (flicker).
-        // Wait until scenarioOrder loads to be sure.
-        if (scenarioOrder !== null && scenarioOrder !== 3) {
-          showDialog(
-            [
-              'Amazing! You completed the task!',
-              'A new path on the map is now open to you.',
-            ],
-            'ETH Mermaid'
-          );
-        }
-      };
-
-      finishScenarioTask();
+    if (!taskCompleted || completionSyncedRef.current) {
+      return;
     }
-  }, [taskCompleted, id, markModuleAsCompleted, unlockNextLevel, showDialog, addXp]);
+
+    completionSyncedRef.current = true;
+
+    const finishScenarioTask = async () => {
+      try {
+        const token = Cookies.get("access_token");
+        const res = await fetch(
+          `http://localhost:8000/api/scenarios/${id}/task/complete`,
+          {
+            method: "POST",
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+          },
+        );
+
+        if (res.ok) {
+          const data = await res.json();
+          if (data.xp_gained) {
+            addXp(data.xp_gained);
+          }
+        }
+      } catch (e) {
+        console.error("Error while finishing task", e);
+      }
+
+      markModuleAsCompleted(id);
+      unlockNextLevel();
+    };
+
+    finishScenarioTask();
+  }, [taskCompleted, id, markModuleAsCompleted, unlockNextLevel, addXp]);
+
+  useEffect(() => {
+    if (
+      !taskCompleted ||
+      scenarioOrder === null ||
+      scenarioOrder === 3 ||
+      completionDialogShownRef.current
+    ) {
+      return;
+    }
+
+    completionDialogShownRef.current = true;
+    showDialog(
+      [
+        "Amazing! You completed the task!",
+        "A new path on the map is now open to you.",
+      ],
+      "ETH Mermaid",
+    );
+  }, [taskCompleted, scenarioOrder, showDialog]);
 
   const handleOpenPhone = async () => {
     try {
-      const token = Cookies.get('access_token');
-      const res = await fetch(`http://localhost:8000/api/scenarios/${id}/task`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
+      const token = Cookies.get("access_token");
+      const res = await fetch(
+        `http://localhost:8000/api/scenarios/${id}/task`,
+        {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        },
+      );
       if (res.ok) {
         const data = await res.json();
         // Extract 'content' from each object
-        const dialogContents = data.map((item: { content: string }) => item.content);
+        const dialogContents = data.map(
+          (item: { content: string }) => item.content,
+        );
 
         if (dialogContents.length > 0) {
-          showDialog(dialogContents, 'ETH Mermaid');
+          showDialog(dialogContents, "ETH Mermaid");
         }
       }
     } catch (error) {
-      console.error('Error fetching tasks:', error);
+      console.error("Error fetching tasks:", error);
     }
 
     // Register the scenario ID in the store - the wallet checks what to validate
@@ -123,97 +148,111 @@ export default function TaskPage({ params }: TaskPageProps) {
   };
 
   return (
-    <div className='flex-1 flex flex-col items-center justify-center z-20 p-6  overflow-y-auto pb-24 relative'>
+    <div className="flex-1 flex flex-col items-center justify-center z-20 p-6  overflow-y-auto pb-24 relative">
       <LocationBackground slug={slug} />
       <Modal>
 
-        {alreadyPassed && !taskCompleted && (
-          <div className="bg-emerald-100/80 text-emerald-800 p-4 rounded-xl font-medium flex items-center justify-center gap-3 border-2 border-emerald-200 mb-6 w-full animate-in fade-in zoom-in-95 duration-500">
-            <CheckCircle2 className="text-emerald-500 shrink-0" size={24} />
-            You have already passed this task! You are repeating it for practice.
-          </div>
-        )}
 
-        <div className='w-full bg-slate-200 h-3 rounded-full overflow-hidden'>
-          <div className='bg-emerald-500 w-full h-full rounded-full transition-all duration-500'></div>
+        <div className="w-full bg-slate-200 h-3 rounded-full overflow-hidden">
+          <div className="bg-emerald-500 w-full h-full rounded-full transition-all duration-500"></div>
         </div>
-        <p className='text-right text-sm text-slate-500 font-bold uppercase tracking-wider'>
-          Step 3: Task
-        </p>
 
-        <div className='bg-white p-10 rounded-3xl shadow-xl border-4 border-slate-200'>
+        <div className="p-10 rounded-3xl shadow-xl flex flex-col justify-center ">
           {!taskCompleted ? (
             <>
-              <div className='w-20 h-20 bg-emerald-100 rounded-2xl flex items-center justify-center mx-auto mb-6 transform rotate-12'>
-                <Smartphone size={40} className='text-emerald-600' />
+              <div className="w-20 h-20  rounded-2xl flex items-center justify-center mx-auto mb-6 transform">
+                <Image
+                  src="/images/icons/phone.svg"
+                  alt="phone"
+                  width={40}
+                  height={40}
+                />
               </div>
-              <h2 className='text-3xl font-extrabold text-slate-800 mb-4'>
+              <h2 className="text-3xl font-extrabold text-white mb-4">
                 Practice Makes Perfect
               </h2>
-              <p className='text-slate-600 mb-8 text-lg'>
+              <p className="text-white mb-8 text-lg">
                 Follow the instructions to move forward.
               </p>
 
               {/* Module 2: address block to copy */}
               {scenarioOrder === 2 && (
-                <div className='mb-8 text-left'>
-                  <p className='text-xs font-bold text-slate-500 uppercase tracking-wider mb-2'>
+                <div className="mb-8 text-left">
+                  <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
                     Address for sending ETH
                   </p>
-                  <div className='flex items-center gap-2 bg-slate-50 border-2 border-slate-200 rounded-xl p-3'>
-                    <code className='flex-1 text-xs font-mono text-slate-700 break-all'>
+                  <div className="flex items-center gap-2   rounded-xl p-3">
+                    <code className="flex-1 text-xs font-mono text-slate-700 break-all">
                       {DEMO_ADDRESS}
                     </code>
                     <button
+                      type="button"
                       onClick={async () => {
                         await navigator.clipboard.writeText(DEMO_ADDRESS);
                         setCopied(true);
                         setTimeout(() => setCopied(false), 2000);
                       }}
-                      title='Copy address'
-                      className={`shrink-0 flex items-center gap-1 px-3 py-2 rounded-lg text-xs font-bold transition-all ${copied
-                        ? 'bg-emerald-100 text-emerald-700 border-2 border-emerald-200'
-                        : 'bg-white text-slate-600 border-2 border-slate-200 hover:border-blue-300 hover:text-blue-600'
-                        }`}>
-                      {copied ? <><Check size={14} /> Copied!</> : <><Copy size={14} /> Copy</>}
+                      title="Copy address"
+                      className={`shrink-0 flex items-center gap-1 px-3 py-2 rounded-lg text-xs font-bold transition-all ${
+                        copied
+                          ? "bg-emerald-100 text-emerald-700 border-2 border-emerald-200"
+                          : "bg-white text-slate-600 border-2 border-slate-200 hover:border-blue-300 hover:text-blue-600"
+                      }`}
+                    >
+                      {copied ? (
+                        <>
+                          <Check size={14} /> Copied!
+                        </>
+                      ) : (
+                        <>
+                          <Copy size={14} /> Copy
+                        </>
+                      )}
                     </button>
                   </div>
-                  <p className='text-xs text-slate-400 mt-2 font-medium'>
-                    Copy the address, then open the phone and paste it into the wallet.
+                  <p className="text-xs text-slate-400 mt-2 font-medium">
+                    Copy the address, then open the phone and paste it into the
+                    wallet.
                   </p>
                 </div>
               )}
 
               <button
+                type="button"
                 onClick={handleOpenPhone}
-                className='w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-emerald-500 text-white px-10 py-5 rounded-2xl font-bold hover:scale-105 transition-all shadow-[0_8px_0_rgb(5,150,105)] active:translate-y-2 active:shadow-none'>
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-emerald-500 text-white px-10 py-5 rounded-2xl font-bold hover:scale-105 transition-all cursor-pointer"
+              >
                 Open Phone
               </button>
             </>
           ) : (
             <>
-              <div className='w-24 h-24 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-6 animate-bounce'>
-                <Award size={50} className='text-yellow-500' />
+              <div className="w-20 h-20  rounded-2xl flex items-center justify-center mx-auto mb-6 transform">
+                <Image
+                  src="/images/icons/trophy.svg"
+                  alt="trophy"
+                  width={40}
+                  height={40}
+                />
               </div>
-              <h2 className='text-3xl font-extrabold text-slate-800 mb-4'>
+              <h2 className="text-3xl font-extrabold text-white mb-4">
                 You did it!
               </h2>
-              <p className='text-slate-600 mb-8 text-lg'>
+              <p className="text-white mb-8 text-lg">
                 You completed the task perfectly. A new location on the map has
                 been unlocked!
               </p>
 
-              <Button
-                onClick={togglePhone}
-                className='w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-emerald-500 text-white px-10 py-5 rounded-2xl font-bold hover:scale-105 transition-all shadow-[0_8px_0_rgb(5,150,105)] active:translate-y-2 active:shadow-none'>
-                Open Phone
-              </Button>
+              <Link
+                href="/map"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-emerald-500 text-white px-10 py-5 rounded-2xl font-bold hover:scale-105 transition-all cursor-pointer"
+              >
+                Back to Map
+              </Link>
             </>
           )}
         </div>
-
-
       </Modal>
-    </div >
+    </div>
   );
 }

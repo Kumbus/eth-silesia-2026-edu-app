@@ -6,6 +6,7 @@ import { ArrowRight, CheckCircle2, XCircle, Trophy, Loader2 } from 'lucide-react
 import Cookies from 'js-cookie';
 import LocationBackground from '@/components/shared/LocationBackground';
 import Modal from '@/components/ui/Modal';
+import Image from 'next/image';
 
 interface Answer {
   id: string;
@@ -177,12 +178,7 @@ export default function QuizPage({ params }: QuizPageProps) {
               width: `${showResults ? 100 : 33 + (currentIndex / quizQuestions.length) * 33}%`,
             }}></div>
         </div>
-        <p className='text-right text-sm text-slate-500 font-bold uppercase tracking-wider'>
-          Step 2: Quiz{' '}
-          {showResults
-            ? '(Completed)'
-            : `(${currentIndex + 1}/${quizQuestions.length})`}
-        </p>
+        
 
         {!showResults ? (
           <div className='p-8 rounded-3xl'>
@@ -232,14 +228,14 @@ export default function QuizPage({ params }: QuizPageProps) {
             </div>
           </div>
         ) : (
-          <div className='bg-white p-10 rounded-3xl shadow-xl border-4 border-slate-200 text-center animate-in zoom-in-95 duration-300'>
-            <Trophy size={64} className={`mx-auto mb-6 ${hasPassed ? 'text-yellow-400' : 'text-slate-400'}`} />
-            <h2 className='text-3xl font-extrabold text-slate-800 mb-2'>
+          <div className=' p-10 rounded-3xl flex flex-col items-center text-center animate-in zoom-in-95 duration-300'>
+            <Image  alt="trophy" src="/images/icons/trophy.svg" width={64} height={64} />
+            <h2 className='text-3xl font-extrabold text-white mb-2'>
               {hasPassed ? 'Quiz Completed Successfully!' : 'Unfortunately, you did not pass the quiz.'}
             </h2>
-            <p className='text-slate-600 mb-8 text-lg'>
+            <p className='text-white mb-8 text-lg'>
               Your score is:{' '}
-              <span className={`font-bold ${hasPassed ? 'text-purple-600' : 'text-red-500'}`}>
+              <span className={`font-bold ${hasPassed ? 'text-white' : 'text-red-500'}`}>
                 {scoreText}
               </span>
             </p>
@@ -247,13 +243,13 @@ export default function QuizPage({ params }: QuizPageProps) {
             {hasPassed ? (
               <Link
                 href={`/location/${id}/task`}
-                className='inline-flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-white px-8 py-4 rounded-xl font-bold text-lg shadow-[0_6px_0_rgb(5,150,105)] active:translate-y-1 active:shadow-none transition-all'>
+                className='inline-flex items-center gap-2 bg-white text-black px-8 py-4 rounded-xl font-bold text-lg active:translate-y-1 active:shadow-none transition-all'>
                 Practical Task <ArrowRight size={24} />
               </Link>
             ) : (
               <button
                 onClick={restartQuiz}
-                className='inline-flex items-center gap-2 bg-red-500 hover:bg-red-400 text-white px-8 py-4 rounded-xl font-bold text-lg shadow-[0_6px_0_rgb(220,38,38)] active:translate-y-1 active:shadow-none transition-all'>
+                className='inline-flex items-center gap-2 bg-red-500 hover:bg-red-400 text-white px-8 py-4 rounded-xl font-bold text-lg active:translate-y-1 active:shadow-none transition-all'>
                 Try Again <ArrowRight size={24} />
               </button>
             )}
