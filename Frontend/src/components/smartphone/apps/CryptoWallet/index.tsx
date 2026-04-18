@@ -235,7 +235,6 @@ export default function WalletApp() {
                 ))}
               </div>
 
-        
               <button
                 type="button"
                 onClick={() => setOnboardingStep("verify")}

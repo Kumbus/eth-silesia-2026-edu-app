@@ -53,8 +53,11 @@ export const LocationNode = ({
         <div
           className={`${!isUnlocked ? "bg-gray-400 border-gray-600 opacity-80 cursor-not-allowed" : isCurrent ? "bg-yellow-400 border-white animate-bounce hover:scale-110  cursor-pointer" : "bg-red-500 border-white hover:scale-125 hover:bg-red-400 cursor-pointer"} relative rounded-full border-6 flex items-center justify-center transition-transform duration-200 w-[8vh] h-[8vh]`}
         >
-          {!isUnlocked ? <Lock className="w-3/5 h-3/5 text-gray-700" /> : <Play strokeWidth={4} className="w-3/5 h-3/5 text-white  ml-1" />}
-      
+          {!isUnlocked ? (
+            <Lock className="w-3/5 h-3/5 text-gray-700" />
+          ) : (
+            <Play strokeWidth={4} className="w-3/5 h-3/5 text-white  ml-1" />
+          )}
 
           <div className="absolute top-[calc(100%+0.5rem)] whitespace-nowrap rounded-2xl px-4 font-bold bg-black/80 text-white text-lg px-2 py-1 rounded pointer-events-none -translate-x-1/2 left-1/2">
             {location.name}

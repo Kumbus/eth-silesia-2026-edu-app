@@ -1,7 +1,7 @@
 "use client";
 
 import Cookies from "js-cookie";
-import { Check, CheckCircle2, Copy } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { use, useEffect, useRef, useState } from "react";
@@ -25,7 +25,7 @@ export default function TaskPage({ params }: TaskPageProps) {
   const { unlockNextLevel, markModuleAsCompleted } = useGameStore();
   const { addXp } = useUserStore();
 
-  const [alreadyPassed, setAlreadyPassed] = useState(false);
+  const [_alreadyPassed, setAlreadyPassed] = useState(false);
   const [scenarioOrder, setScenarioOrder] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
   const completionSyncedRef = useRef(false);
@@ -151,8 +151,6 @@ export default function TaskPage({ params }: TaskPageProps) {
     <div className="flex-1 flex flex-col items-center justify-center z-20 p-6  overflow-y-auto pb-24 relative">
       <LocationBackground slug={slug} />
       <Modal>
-
-
         <div className="w-full bg-slate-200 h-3 rounded-full overflow-hidden">
           <div className="bg-emerald-500 w-full h-full rounded-full transition-all duration-500"></div>
         </div>
