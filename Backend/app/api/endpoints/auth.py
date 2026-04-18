@@ -28,7 +28,9 @@ def _set_refresh_cookie(response: Response, token: str) -> None:
     )
 
 
-def _token_response(access_token: str, refresh_token: str, response: Response) -> TokenResponse:
+def _token_response(
+    access_token: str, refresh_token: str, response: Response
+) -> TokenResponse:
     _set_refresh_cookie(response, refresh_token)
     return TokenResponse(
         access_token=access_token,
@@ -37,6 +39,7 @@ def _token_response(access_token: str, refresh_token: str, response: Response) -
 
 
 # ── OAuth — redirect to provider consent screen ───────────────────────────────
+
 
 @router.get("/{provider}", summary="Redirect to OAuth provider consent screen")
 @limiter.limit(settings.RATE_LIMIT_AUTH)
@@ -62,6 +65,7 @@ async def oauth_login(
 
 
 # ── OAuth — authorization code callback ──────────────────────────────────────
+
 
 @router.get("/{provider}/callback", response_model=TokenResponse)
 async def oauth_callback(
@@ -89,10 +93,16 @@ async def oauth_callback(
         user_agent=request.headers.get("user-agent"),
         ip_address=request.client.host if request.client else None,
     )
-    return _token_response(access_token, refresh_token, response)
+
+    redirect = RedirectResponse(url="http://localhost:3000/map")
+
+    redirect.set_cookie(key="access_token", value=access_token, httponly=True, samesite="lax")
+    
+    return redirect
 
 
 # ── OAuth — frontend ID token flow (e.g. Google Sign-In SDK) ─────────────────
+
 
 @router.post("/{provider}/token", response_model=TokenResponse)
 @limiter.limit(settings.RATE_LIMIT_AUTH)
@@ -119,6 +129,7 @@ async def oauth_id_token(
 
 # ── Token refresh ─────────────────────────────────────────────────────────────
 
+
 @router.post("/refresh", response_model=TokenResponse)
 @limiter.limit(settings.RATE_LIMIT_AUTH)
 async def refresh_token(
@@ -136,6 +147,7 @@ async def refresh_token(
 
 
 # ── Logout ────────────────────────────────────────────────────────────────────
+
 
 @router.post("/logout", response_model=MessageResponse)
 async def logout(

@@ -6,7 +6,7 @@ export const LocationNode = ({
 	isUnlocked,
 	isCurrent,
 }: {
-	location: { x: number; y: number; name: string; id: string };
+	location: { x: number; y: number; name: string; slug: string; id: string };
 	isUnlocked: boolean;
 	isCurrent: boolean;
 }) => {
@@ -36,7 +36,7 @@ export const LocationNode = ({
 	);
 
 	if (isUnlocked) {
-		return <Link href={`/location/${location.id}`}>{NodeContent}</Link>;
+		return <Link href={`/location/${location.slug}`}>{NodeContent}</Link>;
 	}
 
 	return NodeContent;

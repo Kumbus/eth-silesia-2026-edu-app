@@ -9,6 +9,7 @@ interface SmartphoneState {
 	openApp: (appName: string) => void;
 	goHome: () => void;
 	completeTask: () => void;
+	resetTask: () => void;
 }
 
 export const useSmartphoneStore = create<SmartphoneState>((set) => ({
@@ -21,4 +22,5 @@ export const useSmartphoneStore = create<SmartphoneState>((set) => ({
 	goHome: () => set({ currentApp: null }),
 	completeTask: () =>
 		set({ taskCompleted: true, isOpen: false, currentApp: null }),
+	resetTask: () => set({ taskCompleted: false }),
 }));

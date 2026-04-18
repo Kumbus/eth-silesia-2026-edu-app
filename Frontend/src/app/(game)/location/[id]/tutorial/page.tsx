@@ -1,90 +1,60 @@
 'use client';
 import { use, useEffect, useState } from 'react';
-import Link from 'next/link';
-import { ArrowRight, ArrowLeft, BookOpen } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { ArrowRight, ArrowLeft, BookOpen, Loader2 } from 'lucide-react';
 import { useDialogStore } from '@/store/useDialogStore';
+import Cookies from 'js-cookie';
 
-// --- MOCK DANYCH: W przyszłości pobierzesz to z bazy na podstawie 'id' ---
-const tutorialSteps = [
-	{
-		title: 'Klucz publiczny i prywatny',
-		content: (
-			<>
-				<p className='text-slate-600 mb-4 text-lg'>
-					Pomyśl o swoim <strong>kluczu publicznym</strong> jak o numerze konta
-					bankowego. Możesz go bezpiecznie udostępniać innym, aby mogli wysyłać
-					Ci środki. Zazwyczaj ma postać długiego ciągu znaków (np.{' '}
-					<code>0x71C...</code>).
-				</p>
-				<div className='bg-blue-50 p-4 rounded-xl border border-blue-200 mt-6'>
-					<p className='text-sm text-blue-800 font-medium'>
-						💡 Klucz publiczny jest generowany na podstawie klucza prywatnego,
-						ale proces ten działa tylko w jedną stronę.
-					</p>
-				</div>
-			</>
-		),
-	},
-	{
-		title: 'Twoja największa tajemnica',
-		content: (
-			<>
-				<p className='text-slate-600 mb-4 text-lg'>
-					Z kolei <strong>klucz prywatny</strong> (lub fraza seed) to Twój
-					najwyższy poziom dostępu – jak PIN do bankomatu i hasło do banku w
-					jednym.
-				</p>
-				<p className='text-red-600 font-bold mb-4 bg-red-50 p-4 rounded-xl border border-red-200'>
-					Nigdy, pod żadnym pozorem, nie podawaj go nikomu. Nawet obsłudze
-					portfela!
-				</p>
-				<p className='text-slate-600 text-lg'>
-					Kto posiada klucz prywatny, ten ma pełną kontrolę nad środkami.
-				</p>
-			</>
-		),
-	},
-	{
-		title: 'Złota zasada blockchaina',
-		content: (
-			<>
-				<p className='text-slate-600 mb-4 text-lg'>
-					Transakcje w sieci blockchain są{' '}
-					<strong>całkowicie nieodwracalne</strong>.
-				</p>
-				<ul className='list-disc list-inside text-slate-600 text-lg space-y-2 mb-6'>
-					<li>Nie ma banku, do którego można zadzwonić i anulować przelew.</li>
-					<li>
-						Jeśli wyślesz środki na zły adres (choćby pomylisz jedną literkę),
-						przepadną one bezpowrotnie.
-					</li>
-				</ul>
-				<p className='text-slate-800 font-bold text-xl text-center mt-8'>
-					Zawsze sprawdzaj adres portfela przynajmniej dwa razy!
-				</p>
-			</>
-		),
-	},
-];
+interface TheoryStep {
+	id: string;
+	order: number;
+	title: string;
+	content: string;
+}
 
-export default function TutorialPage({ id }: { id: string }) {
+export default function TutorialPage({ params }: { params: Promise<{ id: string }> }) {
+	const { id } = use(params);
+	const router = useRouter();
 	const { showDialog, hideDialog } = useDialogStore();
 
-	// Stan śledzący aktualny krok tutoriala
+	const [tutorialSteps, setTutorialSteps] = useState<TheoryStep[]>([]);
+	const [isLoading, setIsLoading] = useState(true);
+	const [isFinishing, setIsFinishing] = useState(false);
 	const [currentStepIndex, setCurrentStepIndex] = useState(0);
 
 	useEffect(() => {
-		// Odpalamy dialog na start (możesz też odpalać różne dialogi w zależności od currentStepIndex!)
-		showDialog([
-			'Witaj w pierwszym module teoretycznym!',
-			"Przeczytaj uważnie każdą stronę. Gdy będziesz gotowy, kliknij 'Następna strona'.",
-			'Na końcu czeka na Ciebie mały sprawdzian.',
-		]);
+		const fetchTheory = async () => {
+			try {
+				const token = Cookies.get('access_token');
+				const res = await fetch(`http://localhost:8000/api/scenarios/${id}/theory`, {
+					headers: token ? { Authorization: `Bearer ${token}` } : {},
+				});
+				if (res.ok) {
+					const data: TheoryStep[] = await res.json();
+					data.sort((a, b) => a.order - b.order); // Upewniamy się że jest ułożone
+					setTutorialSteps(data);
+				}
+			} catch (e) {
+				console.error('Failed to fetch theory', e);
+			} finally {
+				setIsLoading(false);
+			}
+		};
 
+		fetchTheory();
+	}, [id]);
+
+	useEffect(() => {
+		if (tutorialSteps.length > 0) {
+			showDialog([
+				'Witaj w module teoretycznym!',
+				"Przeczytaj uważnie każdą stronę. Gdy będziesz gotowy, kliknij 'Następna strona'.",
+				'Na końcu czeka na Ciebie mały sprawdzian.',
+			]);
+		}
 		return () => hideDialog();
-	}, [showDialog, hideDialog]);
+	}, [tutorialSteps.length, showDialog, hideDialog]);
 
-	// Funkcje nawigacyjne
 	const nextStep = () => {
 		if (currentStepIndex < tutorialSteps.length - 1) {
 			setCurrentStepIndex((prev) => prev + 1);
@@ -97,6 +67,38 @@ export default function TutorialPage({ id }: { id: string }) {
 		}
 	};
 
+	const finishTutorial = async () => {
+		setIsFinishing(true);
+		try {
+			const token = Cookies.get('access_token');
+			await fetch(`http://localhost:8000/api/scenarios/${id}/theory/complete`, {
+				method: 'POST',
+				headers: token ? { Authorization: `Bearer ${token}` } : {},
+			});
+		} catch (error) {
+			console.error('Błąd podczas kończenia teorii', error);
+		} finally {
+			setIsFinishing(false);
+			router.push(`/location/${id}/quiz`);
+		}
+	};
+
+	if (isLoading) {
+		return (
+			<div className='flex-1 flex items-center justify-center'>
+				<Loader2 className='w-12 h-12 animate-spin text-blue-500' />
+			</div>
+		);
+	}
+
+	if (tutorialSteps.length === 0) {
+		return (
+			<div className='flex-1 flex items-center justify-center'>
+				<p className='text-zinc-500'>Brak materiałów teoretycznych.</p>
+			</div>
+		);
+	}
+
 	const currentStep = tutorialSteps[currentStepIndex];
 	const isLastStep = currentStepIndex === tutorialSteps.length - 1;
 
@@ -105,7 +107,11 @@ export default function TutorialPage({ id }: { id: string }) {
 			<div className='max-w-3xl w-full mt-4 sm:mt-8 space-y-6'>
 				{/* Pasek Postępu Głównego (Teoria) */}
 				<div className='w-full bg-slate-200 h-3 rounded-full overflow-hidden mb-8'>
-					<div className='bg-blue-500 w-1/3 h-full rounded-full transition-all duration-500'></div>
+					<div
+						className='bg-blue-500 h-full rounded-full transition-all duration-500'
+						style={{
+							width: `${((currentStepIndex + 1) / tutorialSteps.length) * 100}%`,
+						}}></div>
 				</div>
 
 				{/* Kontener na treść (stylizowany na notatnik/książkę) */}
@@ -131,7 +137,7 @@ export default function TutorialPage({ id }: { id: string }) {
 						{currentStep.title}
 					</h2>
 
-					<div className='prose prose-slate max-w-none flex-1'>
+					<div className='text-black prose prose-slate max-w-none flex-1'>
 						{currentStep.content}
 					</div>
 
@@ -142,7 +148,7 @@ export default function TutorialPage({ id }: { id: string }) {
 							disabled={currentStepIndex === 0}
 							className={`flex items-center gap-2 px-6 py-3 rounded-xl font-bold transition-all ${
 								currentStepIndex === 0
-									? 'opacity-0 pointer-events-none' // Ukrywamy przycisk powrotu na pierwszej stronie
+									? 'opacity-0 pointer-events-none'
 									: 'bg-slate-100 hover:bg-slate-200 text-slate-600'
 							}`}>
 							<ArrowLeft size={20} /> Wstecz
@@ -155,11 +161,17 @@ export default function TutorialPage({ id }: { id: string }) {
 								Następna strona <ArrowRight size={20} />
 							</button>
 						) : (
-							<Link
-								href={`/location/${id}/quiz`}
-								className='flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-white px-8 py-3 rounded-xl font-bold transition-all shadow-[0_4px_0_rgb(30,41,59)] active:translate-y-1 active:shadow-none animate-bounce'>
-								Przejdź do Quizu <ArrowRight size={20} />
-							</Link>
+							<button
+								onClick={finishTutorial}
+								disabled={isFinishing}
+								className={`flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-white px-8 py-3 rounded-xl font-bold transition-all shadow-[0_4px_0_rgb(30,41,59)] ${
+									isFinishing
+										? 'opacity-70 cursor-wait'
+										: 'active:translate-y-1 active:shadow-none animate-bounce'
+								}`}>
+								{isFinishing ? 'Zapisywanie...' : 'Przejdź do Quizu'}{' '}
+								<ArrowRight size={20} />
+							</button>
 						)}
 					</div>
 				</div>

@@ -6,6 +6,8 @@ import { Smartphone, CheckCircle2, Award } from 'lucide-react';
 import { useSmartphoneStore } from '@/store/useSmartphoneStore';
 import { useGameStore } from '@/store/useGameStore';
 import { useDialogStore } from '@/store/useDialogStore';
+import { useUserStore } from '@/store/useUserStore';
+import Cookies from 'js-cookie';
 
 interface TaskPageProps {
 	params: Promise<{ id: string }>;
@@ -13,25 +15,75 @@ interface TaskPageProps {
 
 export default function TaskPage({ params }: TaskPageProps) {
 	const { id } = use(params);
-	const { taskCompleted, togglePhone } = useSmartphoneStore();
+	const { taskCompleted, togglePhone, resetTask } = useSmartphoneStore();
 	const { showDialog } = useDialogStore();
 	const { unlockNextLevel, markModuleAsCompleted } = useGameStore();
+	const { addXp } = useUserStore();
+
+	useEffect(() => {
+		// Oczyść stan taskCompleted przy opuszczaniu ekranu z powrotem na Mapę
+		return () => resetTask();
+	}, [resetTask]);
+
 
 	useEffect(() => {
 		if (taskCompleted) {
-			markModuleAsCompleted(id);
+			const finishScenarioTask = async () => {
+				try {
+					const token = Cookies.get('access_token');
+					const res = await fetch(`http://localhost:8000/api/scenarios/${id}/task/complete`, {
+						method: 'POST',
+						headers: token ? { Authorization: `Bearer ${token}` } : {},
+					});
+					
+					if (res.ok) {
+						const data = await res.json();
+						if (data.xp_gained) {
+							addXp(data.xp_gained);
+						}
+					}
+				} catch (e) {
+					console.error('Błąd podczas kończenia zadania', e);
+				}
 
-			unlockNextLevel();
+				markModuleAsCompleted(id);
+				unlockNextLevel();
 
-			showDialog(
-				[
-					'Niesamowite! Transakcja przeszła pomyślnie.',
-					'Nauczyłeś się właśnie absolutnych podstaw obsługi portfela. Nowa ścieżka na mapie stoi przed Tobą otworem.',
-				],
-				'Satoshi'
-			);
+				showDialog(
+					[
+						'Niesamowite! Udało ci się ukończyć zadanie!',
+						'Nowa ścieżka na mapie stoi przed Tobą otworem.',
+					],
+					'ETH Syrenka'
+				);
+			};
+
+			finishScenarioTask();
 		}
-	}, [taskCompleted, id, markModuleAsCompleted, unlockNextLevel, showDialog]);
+	}, [taskCompleted, id, markModuleAsCompleted, unlockNextLevel, showDialog, addXp]);
+
+	const handleOpenPhone = async () => {
+		try {
+			const token = Cookies.get('access_token');
+			const res = await fetch(`http://localhost:8000/api/scenarios/${id}/task`, {
+				headers: token ? { Authorization: `Bearer ${token}` } : {},
+			});
+			if (res.ok) {
+				const data = await res.json();
+				// Wyciągamy 'content' z każdego obiektu
+				const dialogContents = data.map((item: { content: string }) => item.content);
+				
+				if (dialogContents.length > 0) {
+					showDialog(dialogContents, 'ETH Syrenka');
+				}
+			}
+		} catch (error) {
+			console.error('Błąd pobierania zadań:', error);
+		}
+		
+		// Na koniec zawsze otwieramy formularz telefonu
+		togglePhone();
+	};
 
 	return (
 		<div className='flex-1 flex flex-col items-center justify-start p-6 overflow-y-auto pb-24 relative'>
@@ -53,12 +105,11 @@ export default function TaskPage({ params }: TaskPageProps) {
 								Praktyka czyni mistrza
 							</h2>
 							<p className='text-slate-600 mb-8 text-lg'>
-								Otwórz swój wirtualny smartfon, uruchom aplikację i spróbuj
-								wykonać testową transakcję.
+								Wykonuj polecenia aby przejść dalej.
 							</p>
 
 							<button
-								onClick={togglePhone}
+								onClick={handleOpenPhone}
 								className='w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-emerald-500 text-white px-10 py-5 rounded-2xl font-bold hover:scale-105 transition-all shadow-[0_8px_0_rgb(5,150,105)] active:translate-y-2 active:shadow-none'>
 								Otwórz Telefon
 							</button>
