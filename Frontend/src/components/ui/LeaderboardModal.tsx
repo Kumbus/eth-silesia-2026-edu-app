@@ -79,6 +79,7 @@ export default function LeaderboardModal({
   const [seasonDropdownOpen, setSeasonDropdownOpen] = useState(false);
 
   const observer = useRef<IntersectionObserver | null>(null);
+  const loadingRef = useRef(false);
   const lastElementRef = useCallback(
     (node: HTMLDivElement | null) => {
       if (loading) return;
@@ -94,18 +95,18 @@ export default function LeaderboardModal({
   );
 
   const fetchLeaderboard = useCallback(
-    async (reset = false) => {
-      if (loading) return;
+    async (pageNum: number, reset: boolean) => {
+      if (loadingRef.current) return;
+      loadingRef.current = true;
       setLoading(true);
       try {
-        const currentPage = reset ? 1 : page;
         const endpoint =
           activeTab === "xp"
             ? "/api/leaderboard/xp"
             : "/api/leaderboard/trading";
         const res = (await fetchApi(endpoint, {
           params: {
-            page: currentPage.toString(),
+            page: pageNum.toString(),
             page_size: PAGE_SIZE.toString(),
           },
         })) as Response;
@@ -122,10 +123,11 @@ export default function LeaderboardModal({
       } catch (error) {
         console.error("Failed to fetch leaderboard:", error);
       } finally {
+        loadingRef.current = false;
         setLoading(false);
       }
     },
-    [activeTab, page, loading],
+    [activeTab],
   );
 
   // Reset and fetch when tab changes
@@ -134,13 +136,13 @@ export default function LeaderboardModal({
     setItems([]);
     setPage(1);
     setHasMore(true);
-    fetchLeaderboard(true);
+    fetchLeaderboard(1, true);
   }, [activeTab, isOpen, fetchLeaderboard]);
 
   // Fetch when page changes (infinite scroll)
   useEffect(() => {
     if (page > 1) {
-      fetchLeaderboard();
+      fetchLeaderboard(page, false);
     }
   }, [page, fetchLeaderboard]);
 
