@@ -1,6 +1,6 @@
 'use client';
 
-import { Wallet } from 'lucide-react';
+import { Wallet, TrendingUp } from 'lucide-react';
 import { useSmartphoneStore } from '@/store/useSmartphoneStore';
 
 export default function DesktopScreen() {
@@ -23,7 +23,17 @@ export default function DesktopScreen() {
 					</span>
 				</button>
 
-				{/* Możesz tu dodać atrapy innych aplikacji w przyszłości (np. przeglądarka, notatki) */}
+				{/* Ikona DEX */}
+				<button
+					onClick={() => openApp('DEX')}
+					className='flex flex-col items-center gap-1 group active:opacity-70 transition-opacity'>
+					<div className='w-14 h-14 bg-gradient-to-br from-violet-600 to-pink-500 rounded-2xl flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform'>
+						<TrendingUp size={28} className='text-white drop-shadow-md' />
+					</div>
+					<span className='text-[11px] font-medium drop-shadow-md tracking-wide'>
+						EthDEX
+					</span>
+				</button>
 			</div>
 
 			{/* Pasek Dock na dole ekranu (opcjonalny, dla lepszego wyglądu) */}

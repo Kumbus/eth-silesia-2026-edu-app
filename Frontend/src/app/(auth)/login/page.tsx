@@ -11,6 +11,22 @@ export default function LoginPage() {
 	const router = useRouter();
 	const login = useUserStore((state) => state.login);
 	const [isLoading, setIsLoading] = useState(false);
+	const [showGoogle, setShowGoogle] = useState(false);
+
+	// Delay rendering GoogleLogin to avoid FedCM "Only one navigator.credentials.get request may be outstanding" error
+	useEffect(() => {
+		// Aggressively clear any possible hanging requests from browser's FedCM
+		try {
+			if (typeof window !== 'undefined' && (window as any).google) {
+				(window as any).google.accounts.id.cancel();
+			}
+		} catch (e) {}
+
+		const timer = setTimeout(() => {
+			setShowGoogle(true);
+		}, 1000);
+		return () => clearTimeout(timer);
+	}, []);
 
 	const handleGoogleSuccess = async (credentialResponse: any) => {
 		try {
@@ -50,7 +66,7 @@ export default function LoginPage() {
 				console.error('Failed to fetch user profile', e);
 			}
 
-			login(username, data.access_token, xp, level);
+			login(username, data.access_token, data.refresh_token, xp, level);
 			router.push('/map');
 		} catch (error) {
 			console.error('Google login error: ', error);
@@ -78,12 +94,14 @@ export default function LoginPage() {
 					</div>
 
 					<div className='space-y-4'>
-						<div className='w-full flex justify-center'>
-							<GoogleLogin
-								onSuccess={handleGoogleSuccess}
-								onError={() => console.log('Google login error')}
-								useOneTap
-							/>
+						<div className='w-full flex justify-center min-h-[40px]'>
+							{!isLoading && showGoogle && (
+								<GoogleLogin
+									onSuccess={handleGoogleSuccess}
+									onError={() => console.log('Google login error')}
+									auto_select={false}
+								/>
+							)}
 						</div>
 {/* 
 						<button

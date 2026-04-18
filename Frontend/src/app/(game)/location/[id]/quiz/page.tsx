@@ -35,13 +35,30 @@ export default function QuizPage({ params }: QuizPageProps) {
 	const [hasPassed, setHasPassed] = useState(false);
 	const [scoreText, setScoreText] = useState('Odpowiedzi zostały zapisane!');
 
+	const [quizPassedBefore, setQuizPassedBefore] = useState(false);
+	const [bestScore, setBestScore] = useState<number | null>(null);
+
 	useEffect(() => {
-		const fetchQuiz = async () => {
+		const fetchQuizAndProgress = async () => {
 			try {
 				const token = Cookies.get('access_token');
-				const res = await fetch(`http://localhost:8000/api/scenarios/${id}/quiz`, {
-					headers: token ? { Authorization: `Bearer ${token}` } : {},
-				});
+				const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
+
+				// Pobierz progres scenariusza z api
+				const scenarioRes = await fetch(`http://localhost:8000/api/scenarios/${id}`, { headers });
+				if (scenarioRes.ok) {
+					const scenarioData = await scenarioRes.json();
+					if (scenarioData.progress) {
+						if (scenarioData.progress.quiz_passed) {
+							setQuizPassedBefore(true);
+						}
+						if (scenarioData.progress.best_quiz_score !== undefined) {
+							setBestScore(scenarioData.progress.best_quiz_score);
+						}
+					}
+				}
+
+				const res = await fetch(`http://localhost:8000/api/scenarios/${id}/quiz`, { headers });
 				if (res.ok) {
 					const data: Question[] = await res.json();
 					data.sort((a, b) => a.order - b.order);
@@ -49,13 +66,13 @@ export default function QuizPage({ params }: QuizPageProps) {
 					setQuizQuestions(data);
 				}
 			} catch (e) {
-				console.error('Failed to fetch quiz', e);
+				console.error('Failed to fetch quiz details', e);
 			} finally {
 				setIsLoading(false);
 			}
 		};
 
-		fetchQuiz();
+		fetchQuizAndProgress();
 	}, [id]);
 
 	const submitQuiz = async (finalAnswers: { question_id: string; answer_id: string }[]) => {
@@ -138,6 +155,16 @@ export default function QuizPage({ params }: QuizPageProps) {
 	return (
 		<div className='flex-1 flex flex-col items-center justify-start p-6 overflow-y-auto pb-24'>
 			<div className='max-w-2xl w-full mt-8 space-y-8'>
+				
+				{!showResults && quizPassedBefore && (
+					<div className="bg-emerald-100 text-emerald-800 p-4 rounded-xl font-medium flex items-center gap-3 border-2 border-emerald-200 animate-in fade-in duration-300">
+						<CheckCircle2 className="text-emerald-500 shrink-0" size={28} />
+						<p>
+							Zdałeś ten test za poprzednio uzyskując <strong className="font-extrabold text-emerald-900">{bestScore}%</strong> poprawnych odpowiedzi. Rozwiązujesz sprawdzian dla powtórki wiedzy.
+						</p>
+					</div>
+				)}
+
 				<div className='w-full bg-slate-200 h-3 rounded-full overflow-hidden'>
 					<div
 						className='bg-purple-500 h-full rounded-full transition-all duration-500'

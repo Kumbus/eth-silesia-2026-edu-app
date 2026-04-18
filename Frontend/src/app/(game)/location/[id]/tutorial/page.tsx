@@ -21,27 +21,36 @@ export default function TutorialPage({ params }: { params: Promise<{ id: string 
 	const [isLoading, setIsLoading] = useState(true);
 	const [isFinishing, setIsFinishing] = useState(false);
 	const [currentStepIndex, setCurrentStepIndex] = useState(0);
+	const [alreadyPassed, setAlreadyPassed] = useState(false);
 
 	useEffect(() => {
-		const fetchTheory = async () => {
+		const fetchTheoryAndProgress = async () => {
 			try {
 				const token = Cookies.get('access_token');
-				const res = await fetch(`http://localhost:8000/api/scenarios/${id}/theory`, {
-					headers: token ? { Authorization: `Bearer ${token}` } : {},
-				});
+				const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
+
+				const scenarioRes = await fetch(`http://localhost:8000/api/scenarios/${id}`, { headers });
+				if (scenarioRes.ok) {
+					const scenarioData = await scenarioRes.json();
+					if (scenarioData.progress && scenarioData.progress.theory_passed) {
+						setAlreadyPassed(true);
+					}
+				}
+
+				const res = await fetch(`http://localhost:8000/api/scenarios/${id}/theory`, { headers });
 				if (res.ok) {
 					const data: TheoryStep[] = await res.json();
 					data.sort((a, b) => a.order - b.order); // Upewniamy się że jest ułożone
 					setTutorialSteps(data);
 				}
 			} catch (e) {
-				console.error('Failed to fetch theory', e);
+				console.error('Failed to fetch theory and progress', e);
 			} finally {
 				setIsLoading(false);
 			}
 		};
 
-		fetchTheory();
+		fetchTheoryAndProgress();
 	}, [id]);
 
 	useEffect(() => {
@@ -105,6 +114,14 @@ export default function TutorialPage({ params }: { params: Promise<{ id: string 
 	return (
 		<div className='flex-1 flex flex-col items-center justify-start p-6 overflow-y-auto pb-24 relative'>
 			<div className='max-w-3xl w-full mt-4 sm:mt-8 space-y-6'>
+				
+				{alreadyPassed && (
+					<div className="bg-blue-100 text-blue-800 p-4 rounded-xl font-medium flex items-center gap-3 border-2 border-blue-200 animate-in fade-in duration-300">
+						<BookOpen className="text-blue-500 shrink-0" size={24} />
+						<p>Przeczytałeś już tę lekcję, ale możesz ją dowolnie przypominać.</p>
+					</div>
+				)}
+
 				{/* Pasek Postępu Głównego (Teoria) */}
 				<div className='w-full bg-slate-200 h-3 rounded-full overflow-hidden mb-8'>
 					<div

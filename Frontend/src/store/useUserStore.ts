@@ -11,9 +11,10 @@ interface UserState {
 	balance: number; // Stan konta w portfelu (np. startowe 0.15 ETH)
 	xp: number; // Punkty doświadczenia
 	level: number; // Aktualny poziom (odblokowuje lokacje na mapie)
+	avatarUrl: string | null;
 
 	// --- AKCJE (Funkcje modyfikujące stan) ---
-	login: (username: string, token: string, xp: number, level: number) => void;
+	login: (username: string, token: string, refreshToken: string | null, xp: number, level: number) => void;
 	logout: () => void;
 	addXp: (amount: number) => void;
 	modifyBalance: (amount: number) => void; // Może być na plus lub na minus
@@ -27,17 +28,22 @@ export const useUserStore = create<UserState>()(
 		(set) => ({
 			isLoggedIn: false,
 			username: null,
-			balance: 0.15,
+			balance: 0,
 			xp: 0,
 			level: 1,
+			avatarUrl: null,
 
-			login: (username, token, xp, level) => {
+			login: (username, token, refreshToken, xp, level) => {
 				Cookies.set('access_token', token, { expires: 7 });
+				if (refreshToken) {
+					Cookies.set('refresh_token', refreshToken, { expires: 30 });
+				}
 				set({ isLoggedIn: true, username, xp, level });
 			},
 
 			logout: () => {
 				Cookies.remove('access_token');
+				Cookies.remove('refresh_token');
 				set({ isLoggedIn: false, username: null });
 			},
 
@@ -58,7 +64,7 @@ export const useUserStore = create<UserState>()(
 				set({
 					isLoggedIn: false,
 					username: null,
-					balance: 0.15,
+					balance: 0,
 					xp: 0,
 					level: 1,
 				}),
