@@ -45,6 +45,7 @@ from app.services.event_continuity import (
     resolve_anchor_event,
     serialize_recent_events_for_prompt,
 )
+from app.services.event_topics import select_event_topic_target
 from app.services.llm_service import LLMService
 from app.services.market_service import MarketService
 
@@ -63,6 +64,7 @@ class AgentLoopService:
         market_service: MarketService,
         llm_service: LLMService,
         event_continuity_rng: random.Random | None = None,
+        event_topic_rng: random.Random | None = None,
     ) -> None:
         self._event_repo = event_repo
         self._agent_repo = agent_repo
@@ -74,6 +76,7 @@ class AgentLoopService:
         self._market_service = market_service
         self._llm_service = llm_service
         self._event_continuity_rng = event_continuity_rng or random.Random()
+        self._event_topic_rng = event_topic_rng or random.Random()
 
     async def run_round(self) -> AgentLoopRoundOut:
         recent_events = await self._load_recent_events_for_generation()
@@ -81,15 +84,31 @@ class AgentLoopService:
             recent_events=recent_events,
             rng=self._event_continuity_rng,
         )
+        topic_target = None
+        if not continuity_plan.follow_up_selected:
+            topic_target = select_event_topic_target(
+                recent_events=recent_events,
+                rng=self._event_topic_rng,
+            )
+        anchor_event = resolve_anchor_event(
+            recent_events=recent_events,
+            anchor_ref=continuity_plan.anchor_ref,
+        )
         generated_event = await self._llm_service.generate_event(
             continuity=continuity_plan.to_prompt_payload(),
             recent_events=serialize_recent_events_for_prompt(recent_events),
-            anchor_event=resolve_anchor_event(
+            anchor_event=anchor_event,
+            topic_target=topic_target,
+        )
+        event = await self._create_event(
+            generated_event,
+            continuity_plan,
+            topic=_resolve_generated_event_topic(
+                topic_target=topic_target,
+                continuity_plan=continuity_plan,
                 recent_events=recent_events,
-                anchor_ref=continuity_plan.anchor_ref,
             ),
         )
-        event = await self._create_event(generated_event, continuity_plan)
 
         await manager.broadcast_market_event(
             event_id=event.id,
@@ -117,6 +136,7 @@ class AgentLoopService:
         self,
         generated_event: GeneratedEvent,
         continuity_plan: EventContinuityPlan,
+        topic: str | None = None,
     ) -> Event:
         event = Event(
             title=generated_event.title,
@@ -124,6 +144,7 @@ class AgentLoopService:
             event_type="news",
             severity=5.0,
             status="active",
+            topic=topic,
             is_follow_up=continuity_plan.follow_up_selected,
             anchor_event_id=continuity_plan.anchor_ref,
             follow_up_streak=continuity_plan.follow_up_streak_after,
@@ -336,3 +357,23 @@ def create_agent_loop_service(db: AsyncSession) -> AgentLoopService:
         ),
         llm_service=LLMService(),
     )
+
+
+def _resolve_generated_event_topic(
+    *,
+    topic_target: dict[str, Any] | None,
+    continuity_plan: EventContinuityPlan,
+    recent_events: list[EventContinuityRecord],
+) -> str | None:
+    if topic_target is not None:
+        bucket = topic_target.get("bucket")
+        return bucket if isinstance(bucket, str) else None
+
+    if continuity_plan.anchor_ref is None:
+        return None
+
+    for event in recent_events:
+        if event.ref_id == continuity_plan.anchor_ref:
+            return event.topic
+
+    return None

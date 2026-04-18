@@ -91,6 +91,7 @@ class LLMService:
         continuity: dict[str, Any],
         recent_events: list[dict[str, Any]],
         anchor_event: dict[str, Any] | None,
+        topic_target: dict[str, Any] | None = None,
     ) -> GeneratedEvent:
         payload = await self._structured_chat(
             model_name=await self._resolve_model(self._event_model),
@@ -101,6 +102,7 @@ class LLMService:
                 continuity=continuity,
                 recent_events=recent_events,
                 anchor_event=anchor_event,
+                topic_target=topic_target,
             ),
             temperature=EVENT_GENERATION_TEMPERATURE,
         )
