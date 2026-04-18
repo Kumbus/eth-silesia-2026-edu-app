@@ -197,6 +197,7 @@ CREATE TABLE events (
     event_type varchar(50)  NOT NULL,
     severity   float        NOT NULL DEFAULT 5.0,
     status     varchar(50)  NOT NULL DEFAULT 'active',
+    topic      varchar(100),
     is_follow_up    boolean NOT NULL DEFAULT false,
     anchor_event_id uuid
         CONSTRAINT fk_events_anchor_event_id REFERENCES events(id) ON DELETE SET NULL,
@@ -238,3 +239,29 @@ CREATE TABLE agent_actions (
     status        varchar(50) NOT NULL DEFAULT 'pending'
 );
 CREATE INDEX idx_agent_actions_agent_id ON agent_actions (agent_id);
+
+-- ── seasons ───────────────────────────────────────────────────
+CREATE TABLE seasons (
+    id                     uuid          PRIMARY KEY DEFAULT gen_random_uuid(),
+    created_at             timestamptz   NOT NULL DEFAULT now(),
+    updated_at             timestamptz   NOT NULL DEFAULT now(),
+    starts_at              timestamptz   NOT NULL,
+    ends_at                timestamptz   NOT NULL,
+    is_current             boolean       NOT NULL DEFAULT false,
+    xp_reward_1st          float         NOT NULL DEFAULT 1000.0,
+    xp_reward_2nd          float         NOT NULL DEFAULT 500.0,
+    xp_reward_3rd          float         NOT NULL DEFAULT 250.0,
+    badge_id               uuid          REFERENCES badges(id) ON DELETE SET NULL,
+    finalized_at           timestamptz
+);
+
+-- ── season_user_snapshots ─────────────────────────────────────
+-- snapshot_type: 'start' (taken when season begins) | 'end' (taken at finalization)
+-- gain per user = end.portfolio_usdc - start.portfolio_usdc
+CREATE TABLE season_user_snapshots (
+    season_id       uuid          NOT NULL REFERENCES seasons(id) ON DELETE CASCADE,
+    user_id         uuid          NOT NULL REFERENCES users(id)   ON DELETE CASCADE,
+    snapshot_type   varchar(10)   NOT NULL,   -- 'start' | 'end'
+    portfolio_usdc  numeric(28,8) NOT NULL DEFAULT 0,
+    PRIMARY KEY (season_id, user_id, snapshot_type)
+);

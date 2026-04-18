@@ -123,13 +123,6 @@ export default function TutorialPage({ params }: { params: Promise<{ id: string 
       <LocationBackground slug={slug} />
       <div className='max-w-3xl w-full mt-4 space-y-6 '>
 
-        {alreadyPassed && (
-          <div className="bg-blue-100 text-blue-800 p-4 rounded-xl font-medium flex items-center gap-3 border-2 border-blue-200 animate-in fade-in duration-300">
-            <BookOpen className="text-blue-500 shrink-0" size={24} />
-            <p>Przeczytałeś już tę lekcję, ale możesz ją dowolnie przypominać.</p>
-          </div>
-        )}
-
         {/* Pasek Postępu Głównego (Teoria) */}
         {/* <div className='w-full bg-slate-200 h-3 rounded-full overflow-hidden mb-8'>
           <div
@@ -167,7 +160,7 @@ export default function TutorialPage({ params }: { params: Promise<{ id: string 
                 disabled={currentStepIndex === 0}
                 className={`flex items-center cursor-pointer gap-2 text-lg px-6 py-3 rounded-xl font-bold transition-all ${currentStepIndex === 0
                   ? 'opacity-0 pointer-events-none'
-                  : 'hover:bg-slate-200 text-white  border-white border-2'
+                  : 'hover:bg-[rgba(255,255,255,0.05)] text-white  border-white border-2'
                   }`}>
                 <ArrowLeft size={20} /> Wstecz
               </button>
@@ -175,7 +168,7 @@ export default function TutorialPage({ params }: { params: Promise<{ id: string 
               {!isLastStep ? (
                 <button
                   onClick={nextStep}
-                  className='flex cursor-pointer text-lg items-center gap-2 bg-blue-100 hover:bg-blue-200 text-blue-700 px-8 py-3 rounded-xl font-bold transition-all active:translate-y-1 active:shadow-none'>
+                  className='flex cursor-pointer text-lg items-center gap-2 bg-white text-black px-8 py-3 rounded-xl font-bold transition-all active:translate-y-1 active:shadow-none'>
                   Następna strona <ArrowRight size={20} />
                 </button>
               ) : (

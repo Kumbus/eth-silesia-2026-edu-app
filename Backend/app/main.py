@@ -29,6 +29,10 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:  # noqa: ARG001
     from app.seed import seed_if_empty
     from app.services.agent_loop_service import create_agent_loop_service
     from app.services.schema_migrations import ensure_agent_loop_schema, ensure_login_streak_schema
+    from app.repositories.badge_repository import BadgeRepository
+    from app.repositories.leaderboard_repository import LeaderboardRepository
+    from app.repositories.season_repository import SeasonRepository
+    from app.services.season_service import SeasonService
 
     # Wait for PostgreSQL to be ready
     for attempt in range(1, 11):
@@ -80,6 +84,26 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:  # noqa: ARG001
             settings.AGENT_LOOP_INTERVAL_SECONDS,
         )
 
+    async def season_worker() -> None:
+        while True:
+            try:
+                async with AsyncSessionLocal() as session:
+                    service = SeasonService(
+                        season_repo=SeasonRepository(session),
+                        leaderboard_repo=LeaderboardRepository(session),
+                        badge_repo=BadgeRepository(session),
+                    )
+                    await service.ensure_current_season()
+                    await session.commit()
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                logger.exception("Season worker failed")
+            await asyncio.sleep(settings.SEASON_WORKER_INTERVAL_SECONDS)
+
+    season_task = asyncio.create_task(season_worker())
+    logger.info("Season worker started (interval %.1f seconds)", settings.SEASON_WORKER_INTERVAL_SECONDS)
+
     yield
 
     if background_task is not None:
@@ -88,6 +112,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:  # noqa: ARG001
             await background_task
         except asyncio.CancelledError:
             logger.info("Background agent loop stopped")
+
+    season_task.cancel()
+    try:
+        await season_task
+    except asyncio.CancelledError:
+        logger.info("Season worker stopped")
 
     await engine.dispose()
     logger.info("Database connection pool closed")

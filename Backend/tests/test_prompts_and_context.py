@@ -95,6 +95,25 @@ class PromptRenderingTests(unittest.TestCase):
         self.assertIn("catalyst-first", rendered)
         self.assertIn('"follow_up_selected":true', rendered)
 
+    def test_event_prompt_renders_topic_target(self) -> None:
+        messages = render_event_messages(
+            prompt_service=self._prompt_service(),
+            continuity={
+                "follow_up_selected": False,
+                "anchor_event_ref": None,
+            },
+            topic_target={
+                "bucket": "disasters_and_infrastructure_shocks",
+                "description": "power-grid failures affecting crypto mining",
+            },
+            recent_events=[],
+            anchor_event=None,
+        )
+        rendered = "\n".join(message["content"] for message in messages)
+
+        self.assertIn('"bucket":"disasters_and_infrastructure_shocks"', rendered)
+        self.assertIn("power-grid failures affecting crypto mining", rendered)
+
     def test_agent_prompt_renders_tagged_context_sections(self) -> None:
         prompt_payload = {
             "market_event": {"title": "Event", "content": "Market context"},

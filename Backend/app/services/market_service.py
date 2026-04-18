@@ -19,6 +19,7 @@ from app.repositories.market_repository import (
 )
 from app.repositories.user_repository import UserRepository
 from app.schemas.market import BalanceItem, CoinOut, CoinRef, ExchangeOut, LiquidityPoolOut, SwapRequest, TransferOut, TransferRequest
+from app.services.badge_service import BadgeService
 
 _TRADE_XP_REWARD = 10.0
 
@@ -146,6 +147,7 @@ class MarketService:
         exchange_repo: ExchangeRepository,
         badge_repo: BadgeRepository,
         user_repo: UserRepository,
+        badge_service: BadgeService | None = None,
     ) -> None:
         self._coin_repo = coin_repo
         self._pool_repo = pool_repo
@@ -153,6 +155,7 @@ class MarketService:
         self._exchange_repo = exchange_repo
         self._badge_repo = badge_repo
         self._user_repo = user_repo
+        self._badge_service = badge_service
 
     async def list_coins(self) -> list[CoinOut]:
         coins = await self._coin_repo.get_all()
@@ -314,15 +317,21 @@ class MarketService:
             xp_gained = _TRADE_XP_REWARD
             reward_user.xp += xp_gained
 
-            first_trade_badge = await self._badge_repo.get_by_key("wallet-rookie")
-            if first_trade_badge:
-                already_has = await self._badge_repo.user_has_badge(
-                    reward_user.id, first_trade_badge.id
+            if self._badge_service:
+                # Trigger milestone checks (USD, TX, All coins, XP)
+                total_usd = await self.get_user_balance_usd_total(reward_user)
+                tx_count = await self._exchange_repo.get_count_by_actor(reward_user.actor_id)
+                balances = await self._actor_repo.get_all_balances(reward_user.actor_id)
+                all_coins = await self._coin_repo.get_all()
+                owned_coin_count = sum(1 for b in balances if b.amount > 0)
+
+                await self._badge_service.trigger_milestones_check(
+                    reward_user,
+                    total_usd=total_usd,
+                    tx_count=tx_count,
+                    owned_coin_count=owned_coin_count,
+                    total_coin_count=len(all_coins),
                 )
-                if not already_has:
-                    await self._badge_repo.award_badge(reward_user.id, first_trade_badge.id)
-                    reward_user.xp += first_trade_badge.xp
-                    xp_gained += first_trade_badge.xp
 
             reward_user.level = xp_to_level(reward_user.xp)
             exchange.xp_gained = xp_gained
@@ -416,6 +425,14 @@ class MarketService:
             raise BadRequestError("Insufficient balance")
 
         to_balance.amount += request.amount
+
+        # Trigger milestone checks for the sender
+        if self._badge_service:
+            total_usd = await self.get_user_balance_usd_total(sender)
+            tx_count = await self._exchange_repo.get_count_by_actor(sender.actor_id)
+            await self._badge_service.trigger_milestones_check(
+                sender, total_usd=total_usd, tx_count=tx_count
+            )
 
         return TransferOut(
             coin=CoinRef(id=coin.id, symbol=coin.symbol, name=coin.name),

@@ -161,14 +161,14 @@ export default function QuizPage({ params }: QuizPageProps) {
       <LocationBackground slug={slug} />
       <Modal className='w-3xl '>
 
-        {!showResults && quizPassedBefore && (
+        {/* !showResults && quizPassedBefore && (
           <div className="bg-emerald-100 text-emerald-800 p-4 rounded-xl font-medium flex items-center gap-3 border-2 border-emerald-200 animate-in fade-in duration-300">
             <CheckCircle2 className="text-emerald-500 shrink-0" size={28} />
             <p>
               Zdałeś ten test za poprzednio uzyskując <strong className="font-extrabold text-emerald-900">{bestScore}%</strong> poprawnych odpowiedzi. Rozwiązujesz sprawdzian dla powtórki wiedzy.
             </p>
           </div>
-        )}
+        )*/}
 
         <div className='w-full h-3 rounded-full overflow-hidden'>
           <div
@@ -214,13 +214,13 @@ export default function QuizPage({ params }: QuizPageProps) {
               })}
             </div>
 
-            <div className='mt-8 pt-6 border-t border-slate-100 flex justify-end'>
+            <div className='mt-8 pt-6 flex justify-end'>
               <button
                 onClick={handleNext}
                 disabled={selectedAnswer === null || isSubmitting}
-                className={`flex items-center gap-2 bg-purple-600 text-white px-8 py-3 rounded-xl font-bold transition-colors ${selectedAnswer === null || isSubmitting
+                className={`flex items-center gap-2 cursor-pointer bg-white text-black text-lg px-8 py-3 rounded-xl font-bold transition-colors ${selectedAnswer === null || isSubmitting
                   ? 'opacity-50 cursor-not-allowed'
-                  : 'hover:bg-purple-500'
+                  : ''
                   }`}>
                 {isSubmitting
                   ? 'Wysyłanie...'

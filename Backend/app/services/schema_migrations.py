@@ -11,7 +11,8 @@ async def ensure_agent_loop_schema(connection: AsyncConnection) -> None:
             ALTER TABLE events
                 ADD COLUMN IF NOT EXISTS is_follow_up boolean NOT NULL DEFAULT false,
                 ADD COLUMN IF NOT EXISTS anchor_event_id uuid NULL,
-                ADD COLUMN IF NOT EXISTS follow_up_streak integer NOT NULL DEFAULT 0
+                ADD COLUMN IF NOT EXISTS follow_up_streak integer NOT NULL DEFAULT 0,
+                ADD COLUMN IF NOT EXISTS topic varchar(100) NULL
             """
         )
     )
