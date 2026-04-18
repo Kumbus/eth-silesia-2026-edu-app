@@ -1,6 +1,6 @@
 'use client';
 
-import { Coins, DollarSign, LogOut, Map, Settings, Smartphone, Star, User } from 'lucide-react';
+import { Coins, DollarSign, Flame, LogOut, Map, Settings, Smartphone, Star, User } from 'lucide-react';
 import { useSmartphoneStore } from '@/store/useSmartphoneStore';
 import CharacterDialog from '@/components/character/CharacterDialog';
 import SmartphoneModal from '../smartphone/SmartphoneModal';
@@ -28,7 +28,7 @@ interface UserBadge {
 export default function GlobalGameUI() {
   const router = useRouter();
   const { togglePhone, setDexUnlocked } = useSmartphoneStore();
-  const { xp, balance, level, username, avatarUrl, isLoggedIn, logout, setUserData } = useUserStore();
+  const { xp, balance, level, username, avatarUrl, isLoggedIn, logout, setUserData, loginStreak } = useUserStore();
 
   const [mounted, setMounted] = useState(false);
 
@@ -45,6 +45,7 @@ export default function GlobalGameUI() {
         if (userData.username) updatePayload.username = userData.username;
         if (userData.full_name) updatePayload.username = userData.full_name; // Use full name if available
         if (userData.avatar_url !== undefined) updatePayload.avatarUrl = userData.avatar_url;
+        if (userData.login_streak !== undefined) updatePayload.loginStreak = userData.login_streak;
 
         if (Object.keys(updatePayload).length > 0) {
           setUserData(updatePayload);
@@ -176,6 +177,11 @@ export default function GlobalGameUI() {
                   <span className='flex items-center gap-1 text-sm font-bold text-white'>
                     <DollarSign size={14} className='text-emerald-500' /> <NumberDisplay value={balance} />
                   </span>
+                  {loginStreak > 0 && (
+                    <span className='flex items-center gap-1 text-sm font-bold text-orange-400'>
+                      <Flame size={14} className='fill-orange-400 text-orange-500' /> {loginStreak}
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
