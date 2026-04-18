@@ -31,6 +31,8 @@ class User(UUIDPrimaryKey, TimestampMixin, Base):
     wallet_address: Mapped[str | None] = mapped_column(String(255), nullable=True, unique=True)
     xp: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
     level: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    login_streak: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     # Link to actor record for balance/exchange tracking
     actor_id: Mapped[uuid.UUID | None] = mapped_column(
