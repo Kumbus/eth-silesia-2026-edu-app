@@ -1,8 +1,34 @@
 # Blockchain Learning App — API Reference
 
-All endpoints (except `/api/auth/*`) require authentication via `Authorization: Bearer <access_token>`.
+All endpoints (except `/api/auth/*` and `/api/health/*`) require authentication via `Authorization: Bearer <access_token>`.
 
 WebSocket channels that require auth accept JWT as a query parameter: `?token=<access_token>`.
+
+---
+
+## Health
+
+### Liveness Probe
+```
+GET /api/health
+```
+- No auth required
+- Returns `200`:
+```json
+{ "message": "OK" }
+```
+
+---
+
+### Readiness Probe (DB)
+```
+GET /api/health/db
+```
+- No auth required
+- Returns `200`:
+```json
+{ "message": "Database OK" }
+```
 
 ---
 
@@ -581,9 +607,137 @@ Ranked by total portfolio value in USD. All coins are converted to USD using cur
 
 ---
 
+## Seasons
+
+### List All Seasons
+```
+GET /api/seasons/
+```
+Returns all seasons (current + past), ordered by `starts_at` descending.
+
+- Auth: `Bearer <access_token>`
+- Query params: `page=1`, `page_size=20` (max `100`)
+- Returns `200`:
+```json
+[
+  {
+    "id": "uuid",
+    "starts_at": "2026-03-01T06:00:00Z",
+    "ends_at": "2026-04-01T06:00:00Z",
+    "is_current": false,
+    "xp_reward_1st": 1000.0,
+    "xp_reward_2nd": 500.0,
+    "xp_reward_3rd": 250.0,
+    "badge_id": "uuid | null",
+    "finalized_at": "2026-04-01T06:00:00Z"
+  }
+]
+```
+
+---
+
+### Get Current Season
+```
+GET /api/seasons/current
+```
+Returns the active season with a live gain ranking computed from current portfolio values vs start-of-season snapshots.
+
+- Auth: `Bearer <access_token>`
+- Query params: `page=1`, `page_size=50` (max `200`)
+- Returns `200`:
+```json
+{
+  "id": "uuid",
+  "starts_at": "2026-04-01T06:00:00Z",
+  "ends_at": "2026-05-01T18:00:00Z",
+  "is_current": true,
+  "xp_reward_1st": 1000.0,
+  "xp_reward_2nd": 500.0,
+  "xp_reward_3rd": 250.0,
+  "badge_id": "uuid | null",
+  "finalized_at": null,
+  "ranking": [
+    {
+      "rank": 1,
+      "user_id": "uuid",
+      "full_name": "Jan K.",
+      "avatar_url": "...",
+      "portfolio_value_usdc": "15230.50",
+      "portfolio_snapshot_usdc": "10000.00",
+      "portfolio_gain_usdc": "5230.50"
+    }
+  ]
+}
+```
+
+---
+
+### Get Season by ID
+```
+GET /api/seasons/{season_id}
+```
+Full detail for any season (current or past) with paginated ranking.
+
+- Auth: `Bearer <access_token>`
+- Query params: `page=1`, `page_size=50` (max `200`)
+- Returns `200`: same shape as current season response
+- Returns `404` if season not found
+
+---
+
+## Events
+
+### List Events
+```
+GET /api/events
+```
+Returns LLM-generated market events, ordered by `created_at` descending.
+
+- Auth: `Bearer <access_token>`
+- Query params: `page=1`, `page_size=20` (max `100`)
+- Returns `200`:
+```json
+[
+  {
+    "id": "uuid",
+    "title": "Flash Crash na ETH",
+    "content": "Duży portfel sprzedał 10 000 ETH w ciągu 5 minut...",
+    "event_type": "crash",
+    "severity": 8.0,
+    "status": "active",
+    "is_follow_up": false,
+    "anchor_event_id": null,
+    "follow_up_streak": 0,
+    "created_at": "2026-04-09T14:32:00Z"
+  }
+]
+```
+
+---
+
 ## WebSockets
 
 All WebSocket connections require a valid JWT passed as a query parameter: `?token=<access_token>`.
+
+### Chat Room
+```
+WS /api/ws/room/{room_id}?token=<access_token>
+```
+Authenticated chat room with presence tracking.
+
+**Incoming messages (client → server):**
+```json
+{ "type": "message", "content": "Hello!" }
+```
+
+**Outgoing events (server → client):**
+```json
+{ "type": "presence", "event": "joined", "user_id": "uuid" }
+{ "type": "presence", "event": "left", "user_id": "uuid" }
+{ "type": "message", "room": "room_id", "user_id": "uuid", "content": "Hello!" }
+```
+
+---
 
 ### Market Ticker
 ```

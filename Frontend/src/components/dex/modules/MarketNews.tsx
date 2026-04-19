@@ -25,12 +25,14 @@ interface MarketNewsProps {
   loading: boolean;
   hasMore: boolean;
   lastEventRef: (node: HTMLDivElement | null) => void;
+  animatedEventId?: string | null;
 }
 
 export default function MarketNews({
   events,
   loading,
   lastEventRef,
+  animatedEventId = null,
 }: MarketNewsProps) {
   return (
     <aside className="w-100 h-[80vh] shrink-0 pr-[24px] flex-col bg-[#111318] overflow-hidden">
@@ -47,9 +49,6 @@ export default function MarketNews({
       <div className="flex-1 overflow-y-auto custom-scrollbar divide-y divide-white/5">
         {events.map((e, idx) => {
           const isUrgent = e.severity >= 2;
-          const timeAgo = Math.floor(
-            (Date.now() - new Date(e.created_at).getTime()) / 60000,
-          );
           const imageUrl = getDeterministicImage(
             e.id || e.title,
             MARKET_NEWS_IMAGES,
@@ -61,7 +60,7 @@ export default function MarketNews({
               ref={idx === events.length - 1 ? lastEventRef : null}
               className={`px-4 py-3 hover:bg-white/5 cursor-pointer border-b-0 mb-4 ml-4 transition-all rounded-xl bg-[rgba(255,255,255,0.05)] ${
                 isUrgent ? "border-l-slate-500 " : "border-transparent"
-              }`}
+              } ${animatedEventId === e.id ? "market-event-promoted" : ""}`}
             >
               <div className="grid gap-4 grid-cols-[50px_auto]">
                 <div
@@ -69,9 +68,6 @@ export default function MarketNews({
                   className="bg-cover h-[50px] w-[50px] rounded-lg"
                 ></div>
                 <div className="flex b-1 flex flex-col">
-                  <span className="text-[10px] text-slate-600 font-bold">
-                    {timeAgo === 0 ? "Now" : `${timeAgo}m ago`}
-                  </span>
                   <p className="text-md font-bold text-white mb-1 leading-tight">
                     {e.title}
                   </p>

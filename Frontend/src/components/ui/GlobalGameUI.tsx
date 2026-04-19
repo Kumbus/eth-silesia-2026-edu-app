@@ -204,7 +204,7 @@ export default function GlobalGameUI() {
 
   return (
     <>
-      <div className="flex-col fixed top-6 right-6 z-[80] flex items-end gap-7">
+      <div className="flex-col fixed top-6 right-6 z-[260] flex items-end gap-7">
         <IconWrapper onClick={togglePhone} title="Open virtual smartphone">
           <img
             src="/images/icons/phone.svg"
@@ -228,7 +228,7 @@ export default function GlobalGameUI() {
           />
         </IconWrapper>
       </div>
-      <div className="fixed bottom-6 right-6 z-[80] flex items-end">
+      <div className="fixed bottom-6 right-6 z-[260] flex items-end">
         <IconWrapper onClick={handleLogout} title="Log out">
           <img
             src="/images/icons/door.svg"
@@ -244,7 +244,7 @@ export default function GlobalGameUI() {
       />
       <CharacterDialog />
       {isLoggedIn && (
-        <div className="fixed top-8 left-4 z-[80] flex items-start gap-4">
+        <div className="fixed top-8 left-4 z-[260] flex items-start gap-4">
           {/* Profile and Badges Container */}
           <div className="flex flex-col items-start gap-2">
             <button
@@ -301,7 +301,6 @@ export default function GlobalGameUI() {
             {isBadgesOpen && (
               <div className="w-full max-w-[280px] bg-white/90 backdrop-blur-md rounded-2xl shadow-xl border-2 border-slate-100 p-3 animate-in slide-in-from-top-4 duration-300">
                 <div className="flex items-center gap-2 mb-3 px-1 border-b border-slate-100 pb-2">
-                  
                   <span className="font-black text-md uppercase  text-slate-400">
                     Badge Collection
                   </span>

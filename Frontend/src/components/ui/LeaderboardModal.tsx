@@ -67,7 +67,6 @@ export default function LeaderboardModal({
   const [loading, setLoading] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const PAGE_SIZE = 15;
-  const loadingRef = useRef(false);
 
   // Season state
   const [seasons, setSeasons] = useState<SeasonSummary[]>([]);
@@ -80,9 +79,10 @@ export default function LeaderboardModal({
   const [seasonDropdownOpen, setSeasonDropdownOpen] = useState(false);
 
   const observer = useRef<IntersectionObserver | null>(null);
+  const loadingRef = useRef(false);
   const lastElementRef = useCallback(
     (node: HTMLDivElement | null) => {
-      if (loadingRef.current) return;
+      if (loading) return;
       if (observer.current) observer.current.disconnect();
       observer.current = new IntersectionObserver((entries) => {
         if (entries[0].isIntersecting && hasMore) {
@@ -91,36 +91,12 @@ export default function LeaderboardModal({
       });
       if (node) observer.current.observe(node);
     },
-    [hasMore],
+    [loading, hasMore],
   );
 
-  const handleTabChange = (tab: LeaderboardTab) => {
-    if (tab === activeTab) return;
-    observer.current?.disconnect();
-    setSeasonDropdownOpen(false);
-    setItems([]);
-    setPage(1);
-    setHasMore(true);
-    setActiveTab(tab);
-  };
-
-  // Reset when the modal is opened so stale rows do not flash between sessions.
-  useEffect(() => {
-    if (!isOpen || activeTab === "seasons") return;
-    observer.current?.disconnect();
-    setItems([]);
-    setPage(1);
-    setHasMore(true);
-  }, [isOpen, activeTab]);
-
-  // Fetch leaderboard pages. Keep this independent from `loading` so loading
-  // state changes do not recreate the effect and reset the list.
-  useEffect(() => {
-    if (!isOpen || activeTab === "seasons" || loadingRef.current) return;
-
-    let cancelled = false;
-
-    const fetchLeaderboardPage = async () => {
+  const fetchLeaderboard = useCallback(
+    async (pageNum: number, reset: boolean) => {
+      if (loadingRef.current) return;
       loadingRef.current = true;
       setLoading(true);
       try {
@@ -130,41 +106,45 @@ export default function LeaderboardModal({
             : "/api/leaderboard/trading";
         const res = (await fetchApi(endpoint, {
           params: {
-            page: page.toString(),
+            page: pageNum.toString(),
             page_size: PAGE_SIZE.toString(),
           },
         })) as Response;
 
-        if (!cancelled && res.ok) {
-          const data = (await res.json()) as LeaderboardItem[];
-          setItems((prev) => {
-            if (page === 1) return data;
-
-            const seen = new Set(prev.map((item) => item.user_id));
-            const next = data.filter((item) => !seen.has(item.user_id));
-            return [...prev, ...next];
-          });
+        if (res.ok) {
+          const data = await res.json();
+          if (reset) {
+            setItems(data);
+          } else {
+            setItems((prev) => [...prev, ...data]);
+          }
           setHasMore(data.length === PAGE_SIZE);
         }
       } catch (error) {
-        if (!cancelled) {
-          console.error("Failed to fetch leaderboard:", error);
-        }
+        console.error("Failed to fetch leaderboard:", error);
       } finally {
-        if (!cancelled) {
-          loadingRef.current = false;
-          setLoading(false);
-        }
+        loadingRef.current = false;
+        setLoading(false);
       }
-    };
+    },
+    [activeTab],
+  );
 
-    fetchLeaderboardPage();
+  // Reset and fetch when tab changes
+  useEffect(() => {
+    if (!isOpen || activeTab === "seasons") return;
+    setItems([]);
+    setPage(1);
+    setHasMore(true);
+    fetchLeaderboard(1, true);
+  }, [activeTab, isOpen, fetchLeaderboard]);
 
-    return () => {
-      cancelled = true;
-      loadingRef.current = false;
-    };
-  }, [activeTab, isOpen, page]);
+  // Fetch when page changes (infinite scroll)
+  useEffect(() => {
+    if (page > 1) {
+      fetchLeaderboard(page, false);
+    }
+  }, [page, fetchLeaderboard]);
 
   // Fetch seasons list when seasons tab opens
   useEffect(() => {
@@ -177,17 +157,18 @@ export default function LeaderboardModal({
           setSeasons(data);
           // Select current season by default
           const current = data.find((s) => s.is_current);
-          setSelectedSeasonId((previousSeasonId) => {
-            if (previousSeasonId) return previousSeasonId;
-            return current?.id ?? data[0]?.id ?? null;
-          });
+          if (current && !selectedSeasonId) {
+            setSelectedSeasonId(current.id);
+          } else if (data.length > 0 && !selectedSeasonId) {
+            setSelectedSeasonId(data[0].id);
+          }
         }
       } catch (error) {
         console.error("Failed to fetch seasons:", error);
       }
-    };
+    }; 
     fetchSeasons();
-  }, [activeTab, isOpen]);
+  }, [activeTab, isOpen, selectedSeasonId]);
 
   // Fetch season detail when selected season changes
   useEffect(() => {
@@ -262,7 +243,7 @@ export default function LeaderboardModal({
         <div className="p-4 flex gap-2 bg-slate-950/30">
           <button
             type="button"
-            onClick={() => handleTabChange("xp")}
+            onClick={() => setActiveTab("xp")}
             className={`flex-1 py-3 px-4 rounded-xl cursor-pointer font-bold text-lg transition-all flex items-center justify-center gap-2 ${
               activeTab === "xp"
                 ? "bg-green-600 text-white "
@@ -277,7 +258,7 @@ export default function LeaderboardModal({
           </button>
           <button
             type="button"
-            onClick={() => handleTabChange("trading")}
+            onClick={() => setActiveTab("trading")}
             className={`flex-1 py-3 px-4 cursor-pointer rounded-xl font-bold text-lg transition-all flex items-center justify-center gap-2 ${
               activeTab === "trading"
                 ? "bg-pink-600 text-white shadow-lg shadow-pink-900/40"
@@ -289,7 +270,7 @@ export default function LeaderboardModal({
           </button>
           <button
             type="button"
-            onClick={() => handleTabChange("seasons")}
+            onClick={() => setActiveTab("seasons")}
             className={`flex-1 py-3 px-4 cursor-pointer rounded-xl font-bold text-lg transition-all flex items-center justify-center gap-2 ${
               activeTab === "seasons"
                 ? "bg-cyan-600 text-white shadow-lg shadow-cyan-900/40"

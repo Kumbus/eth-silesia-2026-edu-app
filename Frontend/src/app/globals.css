@@ -25,11 +25,9 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
-
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
-
 
   &::-webkit-scrollbar {
     display: none;
@@ -38,11 +36,33 @@ body {
 
 input::-webkit-outer-spin-button,
 input::-webkit-inner-spin-button {
-    /* display: none; <- Crashes Chrome on hover */
-    -webkit-appearance: none;
-    margin: 0; /* <-- Apparently some margin are still there even though it's hidden */
+  /* display: none; <- Crashes Chrome on hover */
+  -webkit-appearance: none;
+  margin: 0; /* <-- Apparently some margin are still there even though it's hidden */
 }
 
-input[type=number] {
-    -moz-appearance:textfield; /* Firefox */
+input[type="number"] {
+  -moz-appearance: textfield; /* Firefox */
+}
+
+@keyframes market-event-promoted {
+  0% {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.98);
+    background-color: rgba(16, 185, 129, 0.2);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    background-color: rgba(16, 185, 129, 0.14);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    background-color: rgba(255, 255, 255, 0.05);
+  }
+}
+
+.market-event-promoted {
+  animation: market-event-promoted 900ms ease-out;
 }
