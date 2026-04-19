@@ -93,8 +93,8 @@ export default function FullscreenDEX({
   const [selectedCoin, setSelectedCoin] = useState<Coin | null>(null);
   const [trades, setTrades] = useState<TradeRecord[]>([]);
   const [activeTab, setActiveTab] = useState<"chart" | "history">("chart");
-  const [fakeBullishCandlesEnabled] = useState(true);
-  const [fakeBullishCandlesSeed, setFakeBullishCandlesSeed] = useState(1);
+  const [fakeBullishCandlesEnabled] = useState(false);
+  const [fakeBullishCandlesSeed, setFakeBullishCandlesSeed] = useState(0);
   const [fakePercentSeed] = useState(13);
 
   // --- MARKET EVENTS LOGIC ---
@@ -102,7 +102,7 @@ export default function FullscreenDEX({
   const [eventPage, setEventPage] = useState(1);
   const [hasMoreEvents, setHasMoreEvents] = useState(true);
   const [loadingEvents, setLoadingEvents] = useState(false);
-  const [fakeLiveEventsEnabled] = useState(true);
+  const [fakeLiveEventsEnabled] = useState(false);
   const [animatedEventId, setAnimatedEventId] = useState<string | null>(null);
   const eventsLoadingRef = useRef(false);
 
