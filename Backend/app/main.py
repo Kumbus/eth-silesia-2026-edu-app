@@ -16,6 +16,7 @@ from app.core.limiter import limiter
 from app.core.middleware import (
     ProcessTimeMiddleware,
     RequestIDMiddleware,
+    RequestLoggingMiddleware,
     SecurityHeadersMiddleware,
 )
 
@@ -124,6 +125,14 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:  # noqa: ARG001
 
 
 def create_app() -> FastAPI:
+    # ── Production safety checks ─────────────────────────────────────────
+    if settings.ENVIRONMENT != "development":
+        for origin in settings.ALLOWED_ORIGINS:
+            if not origin.startswith("https://"):
+                logger.warning("Non-HTTPS origin in production: %s", origin)
+        if not settings.FRONTEND_URL.startswith("https://"):
+            logger.warning("FRONTEND_URL should use HTTPS in production: %s", settings.FRONTEND_URL)
+
     app = FastAPI(
         title=settings.APP_NAME,
         version=settings.APP_VERSION,
@@ -139,6 +148,7 @@ def create_app() -> FastAPI:
 
     # ── Middleware (last added = first executed) ──────────────────────────
     app.add_middleware(ProcessTimeMiddleware)
+    app.add_middleware(RequestLoggingMiddleware)
     app.add_middleware(SecurityHeadersMiddleware)
     app.add_middleware(RequestIDMiddleware)
     app.add_middleware(SlowAPIMiddleware)
@@ -153,6 +163,15 @@ def create_app() -> FastAPI:
 
     # ── Exception handlers ───────────────────────────────────────────────
     app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+    @app.exception_handler(Exception)
+    async def unhandled_exception_handler(request, exc):
+        from fastapi.responses import JSONResponse
+        logger.exception("Unhandled exception on %s %s", request.method, request.url.path)
+        return JSONResponse(
+            status_code=500,
+            content={"detail": "Internal server error"},
+        )
 
     # ── Routers ──────────────────────────────────────────────────────────
     app.include_router(api_router, prefix="/api")

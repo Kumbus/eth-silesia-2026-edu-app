@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 from sqlalchemy import text
 
-from app.api.deps import DBDep
+from app.api.deps import CurrentUserDep, DBDep
 from app.schemas.common import MessageResponse
 
 router = APIRouter(prefix="/health", tags=["health"])
@@ -12,7 +12,7 @@ async def health_check() -> dict:
     return {"message": "OK"}
 
 
-@router.get("/db", response_model=MessageResponse, summary="Readiness probe")
-async def db_health_check(db: DBDep) -> dict:
+@router.get("/db", response_model=MessageResponse, summary="Readiness probe (authenticated)")
+async def db_health_check(db: DBDep, _: CurrentUserDep) -> dict:
     await db.execute(text("SELECT 1"))
     return {"message": "Database OK"}

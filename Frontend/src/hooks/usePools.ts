@@ -23,7 +23,7 @@ export function usePools() {
 	const refreshPools = useCallback(async () => {
 		try {
 			const token = Cookies.get('access_token');
-			const res = await fetch('http://localhost:8000/api/market/pools', {
+			const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/market/pools`, {
 				headers: token ? { Authorization: `Bearer ${token}` } : undefined,
 			});
 			if (res.ok) {

@@ -5,6 +5,18 @@ from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+def _read_secret_file(env_name: str) -> str | None:
+    """Read a Docker secret from /run/secrets/ or from a *_FILE env var."""
+    import os
+
+    file_env = os.environ.get(f"{env_name}_FILE")
+    if file_env:
+        path = Path(file_env)
+        if path.is_file():
+            return path.read_text().strip()
+    return None
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -24,6 +36,13 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+
+    @field_validator("SECRET_KEY", mode="after")
+    @classmethod
+    def validate_secret_key(cls, v: str) -> str:
+        if len(v) < 32:
+            raise ValueError("SECRET_KEY must be at least 32 characters long")
+        return v
 
     # Database
     DATABASE_URL: str = ""
@@ -72,6 +91,7 @@ class Settings(BaseSettings):
     # Rate limiting
     RATE_LIMIT_DEFAULT: str = "100/minute"
     RATE_LIMIT_AUTH: str = "10/minute"
+    RATE_LIMIT_FINANCIAL: str = "20/minute"
 
     # LM Studio
     LLM_BASE_URL: str = "http://127.0.0.1:1234/v1"
@@ -93,10 +113,36 @@ class Settings(BaseSettings):
             )
         return self
 
+    @model_validator(mode="after")
+    def validate_cors_credentials(self) -> "Settings":
+        if "*" in self.ALLOWED_ORIGINS:
+            raise ValueError(
+                "ALLOWED_ORIGINS must not contain '*' — wildcard origins with credentials are insecure"
+            )
+        return self
+
+    @model_validator(mode="after")
+    def validate_production_urls(self) -> "Settings":
+        if self.ENVIRONMENT != "development":
+            if not self.LLM_BASE_URL.startswith("https://"):
+                import logging
+                logging.getLogger(__name__).warning(
+                    "LLM_BASE_URL should use HTTPS in production: %s", self.LLM_BASE_URL
+                )
+        return self
+
 
 @lru_cache
 def get_settings() -> Settings:
+    import os
+    # Support Docker secrets: read SECRET_KEY from file if SECRET_KEY_FILE is set
+    secret_from_file = _read_secret_file("SECRET_KEY")
+    if secret_from_file and not os.environ.get("SECRET_KEY"):
+        os.environ["SECRET_KEY"] = secret_from_file
     return Settings()
+
+
+settings = get_settings()
 
 
 settings = get_settings()

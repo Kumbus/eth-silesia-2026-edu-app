@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 
 class UserBase(BaseModel):
@@ -10,9 +10,16 @@ class UserBase(BaseModel):
 
 
 class UserUpdate(BaseModel):
-    full_name: str | None = Field(None, max_length=255)
+    full_name: str | None = Field(None, min_length=1, max_length=255)
     avatar_url: str | None = Field(None, max_length=2048)
-    wallet_address: str | None = Field(None, max_length=255)
+    wallet_address: str | None = Field(None, min_length=1, max_length=255)
+
+    @field_validator("avatar_url", mode="after")
+    @classmethod
+    def validate_avatar_url(cls, v: str | None) -> str | None:
+        if v is not None and not (v.startswith("https://") or v.startswith("/")):
+            raise ValueError("avatar_url must use https:// or be a relative path")
+        return v
 
 
 class UserPublic(UserBase):
