@@ -301,8 +301,8 @@ export default function GlobalGameUI() {
             {isBadgesOpen && (
               <div className="w-full max-w-[280px] bg-white/90 backdrop-blur-md rounded-2xl shadow-xl border-2 border-slate-100 p-3 animate-in slide-in-from-top-4 duration-300">
                 <div className="flex items-center gap-2 mb-3 px-1 border-b border-slate-100 pb-2">
-                  <Award size={16} className="text-amber-500" />
-                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                  
+                  <span className="font-black text-md uppercase  text-slate-400">
                     Badge Collection
                   </span>
                 </div>
@@ -328,17 +328,17 @@ export default function GlobalGameUI() {
                         )}
 
                         {/* Tooltip */}
-                        <div className="absolute left-0 top-full mt-2 w-48 bg-slate-900 text-white p-2 rounded-lg text-[10px] z-50 opacity-0 group-hover/badge:opacity-100 pointer-events-none transition-opacity shadow-xl">
-                          <p className="font-black uppercase text-amber-400 mb-1">
+                        <div className="absolute left-0 top-full mt-2 w-90 bg-slate-900 p-8 text-white rounded-lg text-[10px] z-50 opacity-0 group-hover/badge:opacity-100 pointer-events-none transition-opacity shadow-xl">
+                          <p className="font-black uppercase text-amber-400 mb-1 text-lg">
                             {badge.name}
                           </p>
-                          <p className="font-medium text-slate-300 leading-relaxed">
+                          <p className="font-medium text-slate-300 text-lg leading-relaxed">
                             {badge.content}
                           </p>
-                          <div className="mt-1 pt-1 border-t border-white/10 flex justify-between text-slate-500">
-                            <span>Bonus XP</span>
-                            <span className="text-emerald-400">
-                              +{badge.xp}
+                          <div className="mt-1 border-white/10 flex justify-between text-slate-500">
+                            <span></span>
+                            <span className="text-emerald-400 font-bold text-lg">
+                              +{badge.xp + 50} XP
                             </span>
                           </div>
                         </div>

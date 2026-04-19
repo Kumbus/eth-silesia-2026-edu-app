@@ -426,24 +426,29 @@ export default function WalletApp() {
 
       {/* SEND VIEW - Module 2+ */}
       {view === "send" && (
-        <div className="flex-1 flex flex-col p-4 animate-in slide-in-from-right-8 duration-200">
-          <h2 className="text-xl font-bold mb-6">Send To</h2>
+        <div className="flex-1 flex flex-col px-4 pb-4 animate-in slide-in-from-right-8 duration-200 overflow-y-auto">
+          <div className="mb-5">
+            <h2 className="text-2xl font-black text-slate-900">Send ETH</h2>
+            <p className="text-md text-slate-500 font-medium mt-1">
+              Paste the recipient address and confirm the test transfer.
+            </p>
+          </div>
 
-          <div className="mb-6">
+          <div className="mb-4 rounded-2xl bg-slate-50 p-4">
             <label
               htmlFor="wallet-recipient-address"
-              className="text-md font-bold text-slate-500 uppercase tracking-wider mb-2 block"
+              className="text-md font-black text-slate-500 uppercase tracking-wider mb-3 block"
             >
               Recipient Address
             </label>
-            <div className="flex gap-2">
+            <div className="flex items-stretch gap-2">
               <input
                 type="text"
                 id="wallet-recipient-address"
                 placeholder="Paste address (e.g. 0x...)"
                 value={addressInput}
                 readOnly
-                className="flex-1 rounded-xl p-3 focus:bg-blue-50 focus:outline-none font-mono text-lg bg-slate-50"
+                className="min-w-0 flex-1 rounded-xl bg-white px-3 py-3 font-mono text-md text-slate-800 placeholder:text-slate-400 focus:outline-none truncate overflow-hidden"
               />
               {/* Module 2: paste from clipboard button */}
               {scenarioOrder === 2 && (
@@ -451,45 +456,49 @@ export default function WalletApp() {
                   type="button"
                   onClick={handlePasteFromClipboard}
                   title="Paste from clipboard"
-                  className="flex items-center gap-1 bg-blue-100 hover:bg-blue-200 text-blue-700 font-bold px-3 rounded-xl transition-colors cursor-pointer"
+                  className="shrink-0 w-20 flex items-center justify-center gap-1 bg-blue-500 hover:bg-blue-600 text-white text-md font-black px-3 py-3 rounded-xl transition-colors cursor-pointer"
                 >
                   <Clipboard size={18} />
-                  <span className="text-md">Paste</span>
+                  Paste
                 </button>
               )}
             </div>
             {addressInput.length > 0 && addressInput.length < 6 && (
-              <p className="text-red-500 text-md mt-2 font-medium">
+              <p className="text-red-500 text-md mt-3 font-bold">
                 Enter a valid address for the test.
               </p>
             )}
           </div>
 
-          <div className="mb-8">
+          <div className="mb-4 rounded-2xl bg-slate-50 p-4">
             <label
               htmlFor="wallet-send-amount"
-              className="text-md font-bold text-slate-500 uppercase tracking-wider mb-2 block"
+              className="text-md font-black text-slate-500 uppercase tracking-wider mb-3 block"
             >
               Amount
             </label>
             <div className="relative">
               <input
-                type="number"
+                type="text"
                 id="wallet-send-amount"
                 disabled
-                value={SEND_AMOUNT}
-                className="w-full bg-slate-50 rounded-xl p-3 text-2xl font-bold focus:bg-blue-50 focus:outline-none"
+                value={SEND_AMOUNT.toString()}
+                className="w-full bg-white text-slate-900 rounded-xl p-4 pr-16 text-2xl font-black focus:outline-none disabled:opacity-100"
               />
-              <span className="absolute right-4 top-1/2 -translate-y-1/2 font-bold text-slate-400">
+              <span className="absolute right-4 top-1/2 -translate-y-1/2 font-black text-slate-400">
                 ETH
               </span>
             </div>
-            <p className="text-slate-500 text-md mt-2 font-medium text-right">
+            <p className="text-slate-500 text-md mt-3 font-bold text-right">
               Available: {ethBalance} ETH
             </p>
           </div>
 
-          <div className="mt-auto">
+          <p className="text-md text-slate-500 font-medium leading-relaxed px-1">
+            This is a training transfer. Check the address before confirming.
+          </p>
+
+          <div className="mt-auto pt-4">
             <button
               type="button"
               onClick={handleSend}

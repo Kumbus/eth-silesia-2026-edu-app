@@ -150,7 +150,7 @@ export default function SwapPanel({ coins, balances, pools, onSwapSuccess }: Swa
               setFromAmount(val);
             }
           }}
-          className={`w-full bg-transparent text-right text-2xl font-bold placeholder-slate-600 focus:outline-none block ${isBalanceExceeded ? 'text-red-400' : 'text-white'}`}
+          className={`w-full no-scrollbar bg-transparent text-right text-2xl font-bold placeholder-slate-600 focus:outline-none block ${isBalanceExceeded ? 'text-red-400' : 'text-white'}`}
         />
         {isBalanceExceeded && (
           <p className='text-[10px] text-red-400 text-right mt-1 font-bold'>Insufficient balance</p>

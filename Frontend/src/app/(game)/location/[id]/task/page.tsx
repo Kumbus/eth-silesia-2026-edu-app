@@ -155,7 +155,7 @@ export default function TaskPage({ params }: TaskPageProps) {
           <div className="bg-emerald-500 w-full h-full rounded-full transition-all duration-500"></div>
         </div>
 
-        <div className="p-10 rounded-3xl shadow-xl flex flex-col justify-center ">
+        <div className="w-full max-w-xl p-8 sm:p-10 rounded-2xl flex flex-col items-center justify-center">
           {!taskCompleted ? (
             <>
               <div className="w-20 h-20  rounded-2xl flex items-center justify-center mx-auto mb-6 transform">
@@ -167,51 +167,70 @@ export default function TaskPage({ params }: TaskPageProps) {
                 />
               </div>
               <h2 className="text-3xl font-extrabold text-white mb-4">
-                Practice Makes Perfect
+                {scenarioOrder === 2
+                  ? "Transfer ETH safely"
+                  : "Practice Makes Perfect"}
               </h2>
               <p className="text-white mb-8 text-lg">
-                Follow the instructions to move forward.
+                {scenarioOrder === 2
+                  ? "Copy the wallet address, open your phone, and send the test transfer."
+                  : "Follow the instructions to move forward."}
               </p>
 
               {/* Module 2: address block to copy */}
               {scenarioOrder === 2 && (
-                <div className="mb-8 text-left">
-                  <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
-                    Address for sending ETH
-                  </p>
-                  <div className="flex items-center gap-2   rounded-xl p-3">
-                    <code className="flex-1 text-xs font-mono text-slate-700 break-all">
+                <div className="mb-8 text-left rounded-2xl bg-white/10 p-5">
+                  <div className="flex items-start justify-between gap-4 mb-4">
+                    <div>
+                      <p className="text-md font-bold text-white uppercase tracking-wider">
+                        Recipient wallet
+                      </p>
+                      <p className="text-md text-white/70 mt-1">
+                        Use this exact address in the wallet app.
+                      </p>
+                    </div>
+                    <div className="shrink-0 rounded-xl bg-emerald-400/15 px-3 py-2 text-right">
+                      <p className="text-md font-black text-emerald-200">
+                        0.01 ETH
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl bg-black/20 p-4">
+                    <code className="block text-md font-mono text-white break-all leading-relaxed">
                       {DEMO_ADDRESS}
                     </code>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await navigator.clipboard.writeText(DEMO_ADDRESS);
-                        setCopied(true);
-                        setTimeout(() => setCopied(false), 2000);
-                      }}
-                      title="Copy address"
-                      className={`shrink-0 flex items-center gap-1 px-3 py-2 rounded-lg text-xs font-bold transition-all ${
-                        copied
-                          ? "bg-emerald-100 text-emerald-700 border-2 border-emerald-200"
-                          : "bg-white text-slate-600 border-2 border-slate-200 hover:border-blue-300 hover:text-blue-600"
-                      }`}
-                    >
-                      {copied ? (
-                        <>
-                          <Check size={14} /> Copied!
-                        </>
-                      ) : (
-                        <>
-                          <Copy size={14} /> Copy
-                        </>
-                      )}
-                    </button>
                   </div>
-                  <p className="text-xs text-slate-400 mt-2 font-medium">
-                    Copy the address, then open the phone and paste it into the
-                    wallet.
-                  </p>
+
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await navigator.clipboard.writeText(DEMO_ADDRESS);
+                      setCopied(true);
+                      setTimeout(() => setCopied(false), 2000);
+                    }}
+                    title="Copy address"
+                    className={`mt-4 w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-md font-black transition-colors cursor-pointer ${
+                      copied
+                        ? "bg-emerald-300 text-slate-950"
+                        : "bg-white text-slate-950 hover:bg-emerald-100"
+                    }`}
+                  >
+                    {copied ? (
+                      <>
+                        <Check size={18} /> Copied
+                      </>
+                    ) : (
+                      <>
+                        <Copy size={18} /> Copy address
+                      </>
+                    )}
+                  </button>
+
+                  <p className="text-md text-white/75 mt-4 font-medium leading-relaxed">
+                    After copying it, open the phone, choose Send, paste the
+                    address, and confirm the transfer.
+                  </p> 
                 </div>
               )}
 
@@ -225,18 +244,18 @@ export default function TaskPage({ params }: TaskPageProps) {
             </>
           ) : (
             <>
-              <div className="w-20 h-20  rounded-2xl flex items-center justify-center mx-auto mb-6 transform">
+              <div className="w-20 h-20  rounded-2xl flex text-center items-center justify-center mx-auto mb-6 transform">
                 <Image
                   src="/images/icons/trophy.svg"
                   alt="trophy"
-                  width={40}
-                  height={40}
+                  width={80}
+                  height={80}
                 />
               </div>
               <h2 className="text-3xl font-extrabold text-white mb-4">
                 You did it!
               </h2>
-              <p className="text-white mb-8 text-lg">
+              <p className="text-white text-center mb-8 text-lg">
                 You completed the task perfectly. A new location on the map has
                 been unlocked!
               </p>
